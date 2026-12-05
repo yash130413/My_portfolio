@@ -554,6 +554,238 @@ function SkillsCarousel3D() {
   )
 }
 
+function ConstellationCanvas3D() {
+  const canvasRef = React.useRef<HTMLCanvasElement>(null)
+  const mouseRef = React.useRef({ x: 0, y: 0, active: false })
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return
+
+    let rafId = 0
+    let width = 0
+    let height = 0
+
+    const STAR_COUNT = 95
+    const stars = Array.from({ length: STAR_COUNT }, (_, idx) => ({
+      x: (Math.random() - 0.5) * 2.2,
+      y: (Math.random() - 0.5) * 2.0,
+      z: Math.random() * 0.85 + 0.15,
+      vx: (Math.random() - 0.5) * 0.00045,
+      vy: (Math.random() - 0.5) * 0.00045,
+      vz: 0.00055 + Math.random() * 0.0006,
+      size: 0.8 + Math.random() * 1.6,
+      twinklePhase: Math.random() * Math.PI * 2,
+      isAccent: idx % 4 === 0,
+    }))
+
+    let shootingStar: {
+      x: number
+      y: number
+      vx: number
+      vy: number
+      life: number
+      maxLife: number
+    } | null = null
+    let nextShootTimer = 140
+
+    let camX = 0
+    let camY = 0
+
+    const resize = () => {
+      const parent = canvas.parentElement
+      if (!parent) return
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      width = parent.clientWidth
+      height = parent.clientHeight
+      canvas.width = Math.floor(width * dpr)
+      canvas.height = Math.floor(height * dpr)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+
+    const handlePointerMove = (e: MouseEvent) => {
+      const rect = canvas.getBoundingClientRect()
+      if (
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom
+      ) {
+        mouseRef.current = {
+          x: ((e.clientX - rect.left) / rect.width - 0.5) * 2,
+          y: ((e.clientY - rect.top) / rect.height - 0.5) * 2,
+          active: true,
+        }
+      } else {
+        mouseRef.current.active = false
+      }
+    }
+
+    resize()
+    window.addEventListener("resize", resize)
+    window.addEventListener("mousemove", handlePointerMove, { passive: true })
+
+    let frame = 0
+    const render = () => {
+      frame += 1
+      ctx.clearRect(0, 0, width, height)
+
+      const targetCamX = mouseRef.current.active ? mouseRef.current.x * 0.14 : Math.sin(frame * 0.003) * 0.04
+      const targetCamY = mouseRef.current.active ? mouseRef.current.y * 0.1 : Math.cos(frame * 0.0025) * 0.03
+      camX += (targetCamX - camX) * 0.05
+      camY += (targetCamY - camY) * 0.05
+
+      const projected: { sx: number; sy: number; z: number; alpha: number; r: number; isAccent: boolean }[] = []
+      const halfW = width * 0.5
+      const halfH = height * 0.5
+
+      for (const s of stars) {
+        s.x += s.vx
+        s.y += s.vy
+        s.z -= s.vz
+
+        if (s.x > 1.15) s.x = -1.15
+        if (s.x < -1.15) s.x = 1.15
+        if (s.y > 1.05) s.y = -1.05
+        if (s.y < -1.05) s.y = 1.05
+        if (s.z < 0.14) {
+          s.z = 1.0
+          s.x = (Math.random() - 0.5) * 2.2
+          s.y = (Math.random() - 0.5) * 2.0
+        }
+
+        const perspective = 0.65 / s.z
+        const sx = halfW + (s.x - camX * (1.2 - s.z)) * halfW * perspective
+        const sy = halfH + (s.y - camY * (1.2 - s.z)) * halfH * perspective
+
+        if (sx < -40 || sx > width + 40 || sy < -40 || sy > height + 40) continue
+
+        const twinkle = 0.72 + 0.28 * Math.sin(frame * 0.03 + s.twinklePhase)
+        const depthFade = Math.min(1, (1.05 - s.z) * 1.45)
+        const alpha = depthFade * twinkle
+        const r = Math.max(0.7, s.size * perspective * 0.85)
+
+        projected.push({ sx, sy, z: s.z, alpha, r, isAccent: s.isAccent })
+      }
+
+      // Draw 3D constellation lines between nearby stars
+      const maxDist = Math.min(145, Math.max(95, width * 0.11))
+      ctx.lineWidth = 0.8
+      for (let i = 0; i < projected.length; i++) {
+        const a = projected[i]
+        for (let j = i + 1; j < projected.length; j++) {
+          const b = projected[j]
+          if (Math.abs(a.z - b.z) > 0.28) continue
+          const dx = a.sx - b.sx
+          const dy = a.sy - b.sy
+          const dist = Math.hypot(dx, dy)
+          if (dist < maxDist) {
+            const lineAlpha = (1 - dist / maxDist) * Math.min(a.alpha, b.alpha) * 0.34
+            ctx.strokeStyle = `rgba(92, 155, 255, ${lineAlpha.toFixed(3)})`
+            ctx.beginPath()
+            ctx.moveTo(a.sx, a.sy)
+            ctx.lineTo(b.sx, b.sy)
+            ctx.stroke()
+          }
+        }
+      }
+
+      // Connect stars near cursor
+      if (mouseRef.current.active) {
+        const mx = (mouseRef.current.x * 0.5 + 0.5) * width
+        const my = (mouseRef.current.y * 0.5 + 0.5) * height
+        const cursorRadius = 175
+        for (const a of projected) {
+          const dist = Math.hypot(a.sx - mx, a.sy - my)
+          if (dist < cursorRadius) {
+            const lineAlpha = (1 - dist / cursorRadius) * a.alpha * 0.55
+            ctx.strokeStyle = `rgba(56, 189, 248, ${lineAlpha.toFixed(3)})`
+            ctx.lineWidth = 1
+            ctx.beginPath()
+            ctx.moveTo(a.sx, a.sy)
+            ctx.lineTo(mx, my)
+            ctx.stroke()
+          }
+        }
+      }
+
+      // Draw stars with soft halo
+      for (const p of projected) {
+        ctx.fillStyle = p.isAccent
+          ? `rgba(92, 155, 255, ${p.alpha.toFixed(3)})`
+          : `rgba(237, 245, 252, ${(p.alpha * 0.9).toFixed(3)})`
+        ctx.beginPath()
+        ctx.arc(p.sx, p.sy, p.r, 0, Math.PI * 2)
+        ctx.fill()
+
+        if (p.r > 1.5) {
+          ctx.fillStyle = `rgba(33, 118, 255, ${(p.alpha * 0.16).toFixed(3)})`
+          ctx.beginPath()
+          ctx.arc(p.sx, p.sy, p.r * 3.1, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+
+      // Subtle occasional shooting star
+      nextShootTimer -= 1
+      if (nextShootTimer <= 0 && !shootingStar && width > 0) {
+        shootingStar = {
+          x: Math.random() * width * 0.7,
+          y: Math.random() * height * 0.35,
+          vx: 7 + Math.random() * 4,
+          vy: 2.5 + Math.random() * 2,
+          life: 0,
+          maxLife: 38,
+        }
+        nextShootTimer = 220 + Math.floor(Math.random() * 200)
+      }
+
+      if (shootingStar) {
+        const progress = shootingStar.life / shootingStar.maxLife
+        const fade = Math.sin(progress * Math.PI)
+        const tailX = shootingStar.x - shootingStar.vx * 6
+        const tailY = shootingStar.y - shootingStar.vy * 6
+        const grad = ctx.createLinearGradient(shootingStar.x, shootingStar.y, tailX, tailY)
+        grad.addColorStop(0, `rgba(237, 245, 252, ${(fade * 0.9).toFixed(3)})`)
+        grad.addColorStop(1, "rgba(33, 118, 255, 0)")
+
+        ctx.strokeStyle = grad
+        ctx.lineWidth = 1.6
+        ctx.beginPath()
+        ctx.moveTo(shootingStar.x, shootingStar.y)
+        ctx.lineTo(tailX, tailY)
+        ctx.stroke()
+
+        shootingStar.x += shootingStar.vx
+        shootingStar.y += shootingStar.vy
+        shootingStar.life += 1
+        if (shootingStar.life >= shootingStar.maxLife) {
+          shootingStar = null
+        }
+      }
+
+      rafId = requestAnimationFrame(render)
+    }
+
+    rafId = requestAnimationFrame(render)
+    return () => {
+      cancelAnimationFrame(rafId)
+      window.removeEventListener("resize", resize)
+      window.removeEventListener("mousemove", handlePointerMove)
+    }
+  }, [])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full opacity-90"
+    />
+  )
+}
+
 export default function PortfolioMain() {
   const [copied, setCopied] = useState(false)
   const [activeTab, setActiveTab] = useState("all")
@@ -1093,9 +1325,15 @@ export default function PortfolioMain() {
           </div>
         </section>
 
-        {/* How We Work / Disciplines Section (Halden "Our Services") */}
-        <section id="services" className="relative border-t border-white/10 px-6 py-24 sm:px-10 lg:py-32">
-          <div className="mx-auto max-w-7xl">
+        {/* How We Work / Disciplines Section (Halden "Our Services" + 3D Constellation) */}
+        <section id="services" className="relative overflow-hidden border-t border-white/10 px-6 py-24 sm:px-10 lg:py-32">
+          {/* 3D Interactive Starfield & Constellation Background */}
+          <ConstellationCanvas3D />
+
+          {/* Subtle Deep-Space Ambient Glow */}
+          <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2176ff]/[0.06] blur-[130px]" />
+
+          <div className="relative z-10 mx-auto max-w-7xl">
             <div className="mb-16">
               <span className="font-mono text-xs uppercase tracking-widest text-[#2176ff]">
                 // 03. Engineering Philosophy
@@ -1105,26 +1343,32 @@ export default function PortfolioMain() {
               </h2>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <div className="relative grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              {/* Faint Constellation Spine connecting the 4 Nodes on Desktop */}
+              <div className="pointer-events-none absolute left-12 right-12 top-10 hidden h-px bg-gradient-to-r from-[#2176ff]/0 via-[#2176ff]/35 to-[#2176ff]/0 lg:block" />
+
               {DISCIPLINES.map((d) => (
                 <div
                   key={d.step}
-                  className="group relative flex flex-col justify-between rounded-3xl border border-white/10 bg-[#0e0d0f] p-8 transition-all duration-300 hover:border-[#2176ff]/60 hover:bg-[#121114]"
+                  className="group relative flex flex-col justify-between rounded-3xl border border-white/10 bg-[#0c0d12]/75 p-8 backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-[#2176ff]/70 hover:bg-[#10121a]/85 hover:shadow-[0_20px_50px_-15px_rgba(33,118,255,0.28)]"
                 >
                   <div>
-                    <div className="font-mono text-xs font-bold text-[#2176ff]">{d.step}</div>
-                    <h3 className="mt-4 font-display text-xl font-bold text-white group-hover:text-[#2176ff] transition-colors">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs font-bold text-[#2176ff]">{d.step}</span>
+                      <span className="h-2 w-2 rounded-full bg-[#5c9bff]/70 shadow-[0_0_10px_#5c9bff] transition-all duration-300 group-hover:scale-125 group-hover:bg-[#edf5fc] group-hover:shadow-[0_0_16px_#5c9bff]" />
+                    </div>
+                    <h3 className="mt-4 font-display text-xl font-bold text-white transition-colors group-hover:text-[#5c9bff]">
                       {d.name}
                     </h3>
                     <div className="mt-1 font-mono text-[11px] text-[#9a9a9a]">{d.tagline}</div>
-                    <p className="mt-4 font-sans text-xs leading-relaxed text-[#9a9a9a]">
+                    <p className="mt-4 font-sans text-xs leading-relaxed text-[#b4b8c2]">
                       {d.description}
                     </p>
                   </div>
-                  <div className="mt-8 pt-4 border-t border-white/5">
-                    <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-white/40 group-hover:text-white transition-colors">
+                  <div className="mt-8 border-t border-white/10 pt-4">
+                    <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-white/45 transition-colors group-hover:text-white">
                       <span>Strict Verification</span>
-                      <ArrowRight className="h-3 w-3" />
+                      <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </div>
                 </div>
