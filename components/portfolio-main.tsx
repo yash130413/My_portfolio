@@ -154,22 +154,167 @@ const DISCIPLINES = [
 
 const SKILLS_MATRIX = [
   {
+    index: "01",
     category: "Languages",
+    iconKey: "code" as const,
     items: ["TypeScript", "JavaScript (ES6+)", "Python", "C++", "SQL", "HTML5/CSS3"],
   },
   {
+    index: "02",
     category: "Frameworks & Frontend",
+    iconKey: "layers" as const,
     items: ["Next.js (App Router)", "React.js", "Tailwind CSS", "Redux Toolkit", "Leaflet", "Shadcn UI"],
   },
   {
+    index: "03",
     category: "Backend & Systems",
+    iconKey: "cpu" as const,
     items: ["Node.js", "Express.js", "NestJS", "Flask", "REST APIs", "Socket.IO", "Redis"],
   },
   {
+    index: "04",
     category: "Databases & Cloud",
+    iconKey: "database" as const,
     items: ["MongoDB", "PostgreSQL", "Supabase", "AWS (EC2, S3)", "Nginx Reverse Proxy", "Docker", "Git/GitHub"],
   },
 ]
+
+const SKILL_ICONS = {
+  code: Code2,
+  layers: Layers,
+  cpu: Cpu,
+  database: Database,
+}
+
+function SkillTiltCard({
+  skill,
+}: {
+  skill: (typeof SKILLS_MATRIX)[number]
+}) {
+  const cardRef = React.useRef<HTMLDivElement>(null)
+  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glowX: 50, glowY: 50, active: false })
+
+  const Icon = SKILL_ICONS[skill.iconKey]
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = cardRef.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const x = (e.clientX - rect.left) / rect.width
+    const y = (e.clientY - rect.top) / rect.height
+    const rotateY = (x - 0.5) * 18
+    const rotateX = (0.5 - y) * 18
+
+    setTilt({
+      rotateX,
+      rotateY,
+      glowX: x * 100,
+      glowY: y * 100,
+      active: true,
+    })
+  }
+
+  const handleMouseLeave = () => {
+    setTilt({ rotateX: 0, rotateY: 0, glowX: 50, glowY: 50, active: false })
+  }
+
+  return (
+    <div
+      className="group relative [perspective:1100px]"
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+    >
+      <div
+        ref={cardRef}
+        style={{
+          transform: tilt.active
+            ? `rotateX(${tilt.rotateX.toFixed(2)}deg) rotateY(${tilt.rotateY.toFixed(2)}deg) scale3d(1.025, 1.025, 1.025)`
+            : "rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)",
+          transformStyle: "preserve-3d",
+          transition: tilt.active
+            ? "transform 80ms ease-out, border-color 300ms ease, box-shadow 300ms ease"
+            : "transform 500ms cubic-bezier(0.23, 1, 0.32, 1), border-color 300ms ease, box-shadow 300ms ease",
+        }}
+        className={`relative flex h-full flex-col justify-between rounded-3xl border bg-[#0e0d0f] p-8 will-change-transform ${
+          tilt.active
+            ? "border-[#2176ff]/60 shadow-[0_25px_60px_-15px_rgba(33,118,255,0.28)]"
+            : "border-white/10 shadow-[0_10px_30px_-15px_rgba(0,0,0,0.6)]"
+        }`}
+      >
+        {/* Cursor-Tracking Radial Spotlight */}
+        <div
+          className="pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-300"
+          style={{
+            opacity: tilt.active ? 1 : 0,
+            background: `radial-gradient(360px circle at ${tilt.glowX}% ${tilt.glowY}%, rgba(33, 118, 255, 0.16), transparent 65%)`,
+          }}
+        />
+
+        {/* Specular Edge Glare */}
+        <div
+          className="pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-300"
+          style={{
+            opacity: tilt.active ? 0.85 : 0,
+            background: `radial-gradient(240px circle at ${tilt.glowX}% ${tilt.glowY}%, rgba(255, 255, 255, 0.08), transparent 60%)`,
+          }}
+        />
+
+        {/* Subtle Top Accent Line */}
+        <div
+          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#2176ff]/70 to-transparent transition-opacity duration-300"
+          style={{ opacity: tilt.active ? 1 : 0 }}
+        />
+
+        <div className="relative" style={{ transformStyle: "preserve-3d" }}>
+          {/* Floating 3D Header */}
+          <div
+            className="flex items-start justify-between gap-3 border-b border-white/10 pb-4 transition-transform duration-300"
+            style={{ transform: "translateZ(30px)" }}
+          >
+            <div>
+              <span className="font-mono text-[10px] uppercase tracking-widest text-[#2176ff]">
+                // {skill.index}
+              </span>
+              <h3 className="mt-1 font-display text-lg font-bold text-white">
+                {skill.category}
+              </h3>
+            </div>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-[#2176ff] transition-all duration-300 group-hover:border-[#2176ff]/40 group-hover:bg-[#2176ff]/10 group-hover:shadow-[0_0_20px_rgba(33,118,255,0.3)]">
+              <Icon className="h-4 w-4" />
+            </div>
+          </div>
+
+          {/* Floating 3D Skill Items */}
+          <ul
+            className="mt-6 space-y-2.5 font-mono text-xs text-white/80"
+            style={{ transform: "translateZ(46px)", transformStyle: "preserve-3d" }}
+          >
+            {skill.items.map((item) => (
+              <li
+                key={item}
+                className="group/item flex items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-1.5 -mx-2.5 transition-all duration-200 hover:border-white/10 hover:bg-white/[0.04] hover:text-white"
+              >
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2176ff] transition-all duration-200 group-hover/item:scale-125 group-hover/item:shadow-[0_0_10px_#2176ff]" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Floating 3D Footer Meta */}
+        <div
+          className="relative mt-6 flex items-center justify-between border-t border-white/5 pt-4 font-mono text-[10px] uppercase tracking-wider text-white/40"
+          style={{ transform: "translateZ(22px)" }}
+        >
+          <span>{skill.items.length} Core Modules</span>
+          <span className="text-[#2176ff] opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+            3D Depth Active
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export default function PortfolioMain() {
   const [copied, setCopied] = useState(false)
@@ -770,22 +915,7 @@ export default function PortfolioMain() {
 
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
               {SKILLS_MATRIX.map((s) => (
-                <div
-                  key={s.category}
-                  className="rounded-3xl border border-white/10 bg-[#0e0d0f] p-8"
-                >
-                  <div className="font-display text-lg font-bold text-white border-b border-white/10 pb-4">
-                    {s.category}
-                  </div>
-                  <ul className="mt-6 space-y-3 font-mono text-xs text-white/80">
-                    {s.items.map((item) => (
-                      <li key={item} className="flex items-center gap-2.5">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#2176ff]" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <SkillTiltCard key={s.category} skill={s} />
               ))}
             </div>
           </div>
