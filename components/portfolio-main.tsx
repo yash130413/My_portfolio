@@ -354,9 +354,10 @@ function SkillTiltCard({
 function SkillsCarousel3D() {
   const total = SKILLS_MATRIX.length
   const [renderPos, setRenderPos] = useState(0)
-  const [spreadX, setSpreadX] = useState(300)
+  const [spreadX, setSpreadX] = useState(320)
   const targetPosRef = React.useRef(0)
   const currentPosRef = React.useRef(0)
+  const isHoveredRef = React.useRef(false)
   const dragRef = React.useRef({
     active: false,
     startX: 0,
@@ -366,9 +367,9 @@ function SkillsCarousel3D() {
 
   useEffect(() => {
     const updateSpread = () => {
-      if (window.innerWidth < 640) setSpreadX(145)
-      else if (window.innerWidth < 1024) setSpreadX(230)
-      else setSpreadX(320)
+      if (window.innerWidth < 640) setSpreadX(155)
+      else if (window.innerWidth < 1024) setSpreadX(245)
+      else setSpreadX(340)
     }
     updateSpread()
     window.addEventListener("resize", updateSpread)
@@ -378,9 +379,12 @@ function SkillsCarousel3D() {
   useEffect(() => {
     let rafId = 0
     const tick = () => {
+      if (!dragRef.current.active && !isHoveredRef.current) {
+        targetPosRef.current += 0.002
+      }
       const diff = targetPosRef.current - currentPosRef.current
-      if (Math.abs(diff) > 0.0005) {
-        currentPosRef.current += diff * (dragRef.current.active ? 0.28 : 0.11)
+      if (Math.abs(diff) > 0.0002) {
+        currentPosRef.current += diff * (dragRef.current.active ? 0.28 : 0.085)
         setRenderPos(currentPosRef.current)
       }
       rafId = requestAnimationFrame(tick)
@@ -394,10 +398,6 @@ function SkillsCarousel3D() {
     let delta = index - currentWrapped
     if (delta > total / 2) delta -= total
     if (delta < -total / 2) delta += total
-    targetPosRef.current = Math.round(targetPosRef.current) + delta
-  }
-
-  const stepBy = (delta: number) => {
     targetPosRef.current = Math.round(targetPosRef.current) + delta
   }
 
@@ -429,13 +429,19 @@ function SkillsCarousel3D() {
     targetPosRef.current = Math.round(targetPosRef.current)
   }
 
-  const activeIndex = ((Math.round(renderPos) % total) + total) % total
+  const ringWidth = spreadX * 2.35
 
   return (
     <div className="relative">
-      {/* 3D Orbiting Stage */}
+      {/* 3D Planetary Orbit Stage */}
       <div
-        className="relative mx-auto flex h-[470px] sm:h-[490px] w-full items-center justify-center overflow-visible touch-pan-y cursor-grab active:cursor-grabbing [perspective:1400px]"
+        className="relative mx-auto flex h-[480px] sm:h-[510px] w-full items-center justify-center overflow-visible touch-pan-y cursor-grab active:cursor-grabbing [perspective:1450px]"
+        onMouseEnter={() => {
+          isHoveredRef.current = true
+        }}
+        onMouseLeave={() => {
+          isHoveredRef.current = false
+        }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -445,16 +451,56 @@ function SkillsCarousel3D() {
           className="relative flex h-full w-full items-center justify-center"
           style={{ transformStyle: "preserve-3d" }}
         >
+          {/* Central Glowing Planetary Core */}
+          <div
+            className="pointer-events-none absolute flex items-center justify-center"
+            style={{
+              transform: "translate3d(0px, 12px, -195px)",
+              zIndex: 8,
+            }}
+          >
+            <div className="h-36 w-36 rounded-full bg-radial from-[#5c9bff]/35 via-[#2176ff]/15 to-transparent blur-xl" />
+            <div className="absolute h-16 w-16 rounded-full border border-[#5c9bff]/30 bg-gradient-to-br from-[#5c9bff]/25 via-[#2176ff]/15 to-indigo-500/20 shadow-[0_0_50px_rgba(33,118,255,0.45)] backdrop-blur-md" />
+          </div>
+
+          {/* Tilted 3D Planetary Orbital Rings */}
+          <div
+            className="pointer-events-none absolute flex items-center justify-center"
+            style={{
+              width: `${ringWidth}px`,
+              height: `${ringWidth}px`,
+              transform: "translate3d(0px, 34px, -185px) rotateX(76deg) rotateZ(-5deg)",
+              transformStyle: "preserve-3d",
+              zIndex: 6,
+            }}
+          >
+            {/* Outer Halo Ring */}
+            <div className="absolute inset-0 rounded-full border border-[#2176ff]/20 shadow-[0_0_45px_rgba(33,118,255,0.18),inset_0_0_35px_rgba(33,118,255,0.12)]" />
+            {/* Primary Luminous Orbital Track */}
+            <div
+              className="absolute inset-5 rounded-full border-[1.5px] border-sky-400/40 shadow-[0_0_24px_rgba(56,189,248,0.25)]"
+              style={{
+                transform: `rotateZ(${(renderPos * 90).toFixed(2)}deg)`,
+              }}
+            >
+              <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-[#5c9bff] shadow-[0_0_16px_#5c9bff]" />
+              <span className="absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-emerald-400 shadow-[0_0_14px_#34d399]" />
+            </div>
+            {/* Inner Dashed Orbital Track */}
+            <div className="absolute inset-12 rounded-full border border-dashed border-indigo-400/30" />
+          </div>
+
           {SKILLS_MATRIX.map((skill, i) => {
             const angle = ((i - renderPos) * Math.PI) / 2
             const cos = Math.cos(angle)
             const sin = Math.sin(angle)
 
             const x = sin * spreadX
+            const y = -sin * 24
             const z = (cos - 1) * 190
             const rotateY = -sin * 28
             const scale = 0.72 + 0.28 * ((cos + 1) / 2)
-            const opacity = 0.16 + 0.84 * Math.max(0, (cos + 0.65) / 1.65)
+            const opacity = 0.2 + 0.8 * Math.max(0, (cos + 0.65) / 1.65)
             const zIndex = Math.round(((cos + 1) / 2) * 30)
             const isFocused = cos > 0.88
 
@@ -463,7 +509,7 @@ function SkillsCarousel3D() {
                 key={skill.category}
                 className="absolute w-[300px] sm:w-[340px] h-[425px] sm:h-[445px]"
                 style={{
-                  transform: `translate3d(${x.toFixed(2)}px, 0px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+                  transform: `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
                   opacity: Number(opacity.toFixed(3)),
                   zIndex,
                   filter: cos < -0.25 ? "blur(1.5px)" : "none",
@@ -483,48 +529,6 @@ function SkillsCarousel3D() {
             )
           })}
         </div>
-      </div>
-
-      {/* Smooth Slide Controls */}
-      <div className="mt-6 flex items-center justify-center gap-4">
-        <button
-          type="button"
-          onClick={() => stepBy(-1)}
-          aria-label="Previous skill card"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/80 transition-all hover:border-[#2176ff]/60 hover:bg-[#2176ff]/15 hover:text-white cursor-pointer"
-        >
-          <ArrowRight className="h-4 w-4 rotate-180" />
-        </button>
-
-        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-[#0e0d0f]/80 px-3 py-2 backdrop-blur-md">
-          {SKILLS_MATRIX.map((skill, idx) => {
-            const isActive = idx === activeIndex
-            return (
-              <button
-                key={skill.index}
-                type="button"
-                onClick={() => goToIndex(idx)}
-                aria-label={`Show ${skill.category}`}
-                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                  isActive ? "w-7" : "w-2 bg-white/25 hover:bg-white/50"
-                }`}
-                style={{
-                  backgroundColor: isActive ? skill.accentHex : undefined,
-                  boxShadow: isActive ? `0 0 12px ${skill.accentHex}` : undefined,
-                }}
-              />
-            )
-          })}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => stepBy(1)}
-          aria-label="Next skill card"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/80 transition-all hover:border-[#2176ff]/60 hover:bg-[#2176ff]/15 hover:text-white cursor-pointer"
-        >
-          <ArrowRight className="h-4 w-4" />
-        </button>
       </div>
     </div>
   )
