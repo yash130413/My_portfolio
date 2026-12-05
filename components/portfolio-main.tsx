@@ -212,8 +212,12 @@ const SKILL_ICONS = {
 
 function SkillTiltCard({
   skill,
+  isFocused,
+  onSelect,
 }: {
   skill: (typeof SKILLS_MATRIX)[number]
+  isFocused: boolean
+  onSelect: () => void
 }) {
   const cardRef = React.useRef<HTMLDivElement>(null)
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glowX: 50, glowY: 50, active: false })
@@ -221,13 +225,14 @@ function SkillTiltCard({
   const Icon = SKILL_ICONS[skill.iconKey]
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isFocused) return
     const el = cardRef.current
     if (!el) return
     const rect = el.getBoundingClientRect()
     const x = (e.clientX - rect.left) / rect.width
     const y = (e.clientY - rect.top) / rect.height
-    const rotateY = (x - 0.5) * 18
-    const rotateX = (0.5 - y) * 18
+    const rotateY = (x - 0.5) * 14
+    const rotateX = (0.5 - y) * 14
 
     setTilt({
       rotateX,
@@ -244,33 +249,36 @@ function SkillTiltCard({
 
   return (
     <div
-      className="group relative [perspective:1100px]"
+      className="group relative h-full w-full select-none [perspective:1100px]"
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
+      onClick={() => {
+        if (!isFocused) onSelect()
+      }}
     >
       <div
         ref={cardRef}
         style={{
           transform: tilt.active
-            ? `rotateX(${tilt.rotateX.toFixed(2)}deg) rotateY(${tilt.rotateY.toFixed(2)}deg) scale3d(1.025, 1.025, 1.025)`
+            ? `rotateX(${tilt.rotateX.toFixed(2)}deg) rotateY(${tilt.rotateY.toFixed(2)}deg) scale3d(1.02, 1.02, 1.02)`
             : "rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)",
           transformStyle: "preserve-3d",
           transition: tilt.active
             ? "transform 80ms ease-out, border-color 300ms ease, box-shadow 300ms ease"
-            : "transform 500ms cubic-bezier(0.23, 1, 0.32, 1), border-color 300ms ease, box-shadow 300ms ease",
+            : "transform 450ms cubic-bezier(0.23, 1, 0.32, 1), border-color 300ms ease, box-shadow 300ms ease",
+          boxShadow: isFocused
+            ? `0 25px 60px -15px ${skill.spotlightRgba}, inset 0 0 24px -10px ${skill.spotlightRgba}`
+            : "0 15px 35px -15px rgba(0,0,0,0.7)",
+          borderColor: isFocused ? `${skill.accentHex}88` : "rgba(255,255,255,0.12)",
         }}
-        className={`relative flex h-full flex-col rounded-3xl border bg-[#0e0d0f] p-8 will-change-transform ${
-          tilt.active
-            ? skill.shadowClass
-            : "border-white/10 shadow-[0_10px_30px_-15px_rgba(0,0,0,0.6)]"
-        }`}
+        className="relative flex h-full flex-col rounded-3xl border bg-[#0c0d12]/90 p-7 sm:p-8 backdrop-blur-xl will-change-transform"
       >
         {/* Cursor-Tracking Radial Spotlight */}
         <div
           className="pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-300"
           style={{
-            opacity: tilt.active ? 1 : 0,
-            background: `radial-gradient(360px circle at ${tilt.glowX}% ${tilt.glowY}%, ${skill.spotlightRgba}, transparent 65%)`,
+            opacity: tilt.active ? 1 : isFocused ? 0.45 : 0.15,
+            background: `radial-gradient(340px circle at ${tilt.glowX}% ${tilt.glowY}%, ${skill.spotlightRgba}, transparent 68%)`,
           }}
         />
 
@@ -278,16 +286,16 @@ function SkillTiltCard({
         <div
           className="pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-300"
           style={{
-            opacity: tilt.active ? 0.85 : 0,
+            opacity: tilt.active ? 0.85 : isFocused ? 0.3 : 0,
             background: `radial-gradient(240px circle at ${tilt.glowX}% ${tilt.glowY}%, rgba(255, 255, 255, 0.08), transparent 60%)`,
           }}
         />
 
-        {/* Subtle Top Accent Line */}
+        {/* Top Neon Rim Line */}
         <div
-          className="pointer-events-none absolute inset-x-8 top-0 h-px transition-opacity duration-300"
+          className="pointer-events-none absolute inset-x-6 top-0 h-[1.5px] transition-opacity duration-300"
           style={{
-            opacity: tilt.active ? 1 : 0,
+            opacity: isFocused ? 0.95 : 0.35,
             background: `linear-gradient(to right, transparent, ${skill.accentHex}, transparent)`,
           }}
         />
@@ -295,8 +303,8 @@ function SkillTiltCard({
         <div className="relative" style={{ transformStyle: "preserve-3d" }}>
           {/* Floating 3D Header */}
           <div
-            className="flex items-start justify-between gap-3 border-b border-white/10 pb-5 transition-transform duration-300"
-            style={{ transform: "translateZ(30px)" }}
+            className="flex items-start justify-between gap-3 border-b border-white/10 pb-5"
+            style={{ transform: "translateZ(26px)" }}
           >
             <div>
               <span
@@ -310,8 +318,11 @@ function SkillTiltCard({
               </h3>
             </div>
             <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] transition-all duration-300 group-hover:border-white/25 group-hover:bg-white/[0.08]"
-              style={{ color: skill.accentHex }}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] transition-all duration-300"
+              style={{
+                color: skill.accentHex,
+                boxShadow: isFocused ? `0 0 18px -4px ${skill.accentHex}66` : "none",
+              }}
             >
               <Icon className="h-4.5 w-4.5" />
             </div>
@@ -320,7 +331,7 @@ function SkillTiltCard({
           {/* Floating 3D Skill Items */}
           <ul
             className="mt-6 space-y-2.5"
-            style={{ transform: "translateZ(46px)", transformStyle: "preserve-3d" }}
+            style={{ transform: "translateZ(40px)", transformStyle: "preserve-3d" }}
           >
             {skill.items.map((item) => (
               <li
@@ -335,6 +346,185 @@ function SkillTiltCard({
             ))}
           </ul>
         </div>
+      </div>
+    </div>
+  )
+}
+
+function SkillsCarousel3D() {
+  const total = SKILLS_MATRIX.length
+  const [renderPos, setRenderPos] = useState(0)
+  const [spreadX, setSpreadX] = useState(300)
+  const targetPosRef = React.useRef(0)
+  const currentPosRef = React.useRef(0)
+  const dragRef = React.useRef({
+    active: false,
+    startX: 0,
+    startTarget: 0,
+    moved: false,
+  })
+
+  useEffect(() => {
+    const updateSpread = () => {
+      if (window.innerWidth < 640) setSpreadX(145)
+      else if (window.innerWidth < 1024) setSpreadX(230)
+      else setSpreadX(320)
+    }
+    updateSpread()
+    window.addEventListener("resize", updateSpread)
+    return () => window.removeEventListener("resize", updateSpread)
+  }, [])
+
+  useEffect(() => {
+    let rafId = 0
+    const tick = () => {
+      const diff = targetPosRef.current - currentPosRef.current
+      if (Math.abs(diff) > 0.0005) {
+        currentPosRef.current += diff * (dragRef.current.active ? 0.28 : 0.11)
+        setRenderPos(currentPosRef.current)
+      }
+      rafId = requestAnimationFrame(tick)
+    }
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [])
+
+  const goToIndex = (index: number) => {
+    const currentWrapped = ((Math.round(targetPosRef.current) % total) + total) % total
+    let delta = index - currentWrapped
+    if (delta > total / 2) delta -= total
+    if (delta < -total / 2) delta += total
+    targetPosRef.current = Math.round(targetPosRef.current) + delta
+  }
+
+  const stepBy = (delta: number) => {
+    targetPosRef.current = Math.round(targetPosRef.current) + delta
+  }
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startTarget: targetPosRef.current,
+      moved: false,
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active) return
+    const dx = e.clientX - dragRef.current.startX
+    if (Math.abs(dx) > 6) dragRef.current.moved = true
+    targetPosRef.current = dragRef.current.startTarget - dx / 250
+  }
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current.active) return
+    dragRef.current.active = false
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    } catch {
+      // ignore if not captured
+    }
+    targetPosRef.current = Math.round(targetPosRef.current)
+  }
+
+  const activeIndex = ((Math.round(renderPos) % total) + total) % total
+
+  return (
+    <div className="relative">
+      {/* 3D Orbiting Stage */}
+      <div
+        className="relative mx-auto flex h-[470px] sm:h-[490px] w-full items-center justify-center overflow-visible touch-pan-y cursor-grab active:cursor-grabbing [perspective:1400px]"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+      >
+        <div
+          className="relative flex h-full w-full items-center justify-center"
+          style={{ transformStyle: "preserve-3d" }}
+        >
+          {SKILLS_MATRIX.map((skill, i) => {
+            const angle = ((i - renderPos) * Math.PI) / 2
+            const cos = Math.cos(angle)
+            const sin = Math.sin(angle)
+
+            const x = sin * spreadX
+            const z = (cos - 1) * 190
+            const rotateY = -sin * 28
+            const scale = 0.72 + 0.28 * ((cos + 1) / 2)
+            const opacity = 0.16 + 0.84 * Math.max(0, (cos + 0.65) / 1.65)
+            const zIndex = Math.round(((cos + 1) / 2) * 30)
+            const isFocused = cos > 0.88
+
+            return (
+              <div
+                key={skill.category}
+                className="absolute w-[300px] sm:w-[340px] h-[425px] sm:h-[445px]"
+                style={{
+                  transform: `translate3d(${x.toFixed(2)}px, 0px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
+                  opacity: Number(opacity.toFixed(3)),
+                  zIndex,
+                  filter: cos < -0.25 ? "blur(1.5px)" : "none",
+                  pointerEvents: cos < -0.35 ? "none" : "auto",
+                  transformStyle: "preserve-3d",
+                  willChange: "transform, opacity",
+                }}
+              >
+                <SkillTiltCard
+                  skill={skill}
+                  isFocused={isFocused}
+                  onSelect={() => {
+                    if (!dragRef.current.moved) goToIndex(i)
+                  }}
+                />
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Smooth Slide Controls */}
+      <div className="mt-6 flex items-center justify-center gap-4">
+        <button
+          type="button"
+          onClick={() => stepBy(-1)}
+          aria-label="Previous skill card"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/80 transition-all hover:border-[#2176ff]/60 hover:bg-[#2176ff]/15 hover:text-white cursor-pointer"
+        >
+          <ArrowRight className="h-4 w-4 rotate-180" />
+        </button>
+
+        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-[#0e0d0f]/80 px-3 py-2 backdrop-blur-md">
+          {SKILLS_MATRIX.map((skill, idx) => {
+            const isActive = idx === activeIndex
+            return (
+              <button
+                key={skill.index}
+                type="button"
+                onClick={() => goToIndex(idx)}
+                aria-label={`Show ${skill.category}`}
+                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                  isActive ? "w-7" : "w-2 bg-white/25 hover:bg-white/50"
+                }`}
+                style={{
+                  backgroundColor: isActive ? skill.accentHex : undefined,
+                  boxShadow: isActive ? `0 0 12px ${skill.accentHex}` : undefined,
+                }}
+              />
+            )
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => stepBy(1)}
+          aria-label="Next skill card"
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white/80 transition-all hover:border-[#2176ff]/60 hover:bg-[#2176ff]/15 hover:text-white cursor-pointer"
+        >
+          <ArrowRight className="h-4 w-4" />
+        </button>
       </div>
     </div>
   )
@@ -937,11 +1127,7 @@ export default function PortfolioMain() {
               </div>
             </div>
 
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              {SKILLS_MATRIX.map((s) => (
-                <SkillTiltCard key={s.category} skill={s} />
-              ))}
-            </div>
+            <SkillsCarousel3D />
           </div>
         </section>
 
