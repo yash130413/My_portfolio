@@ -157,25 +157,25 @@ const PHILOSOPHY_ARC_ITEMS: ArcItem[] = [
   {
     title: "01 · Architect & Model",
     caption: "Schema design, microservice boundaries & Redis/PostgreSQL caching.",
-    image: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80",
+    image: "https://images.unsplash.com/photo-1633547136812-6c4baeebbeda?auto=format&fit=crop&w=1400&q=85",
     href: "#work",
   },
   {
     title: "02 · Engineering & APIs",
     caption: "High-throughput Node.js, NestJS & Next.js systems with strict TypeScript.",
-    image: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80",
+    image: "https://images.unsplash.com/photo-1772992552302-825bb23ffb1a?auto=format&fit=crop&w=1400&q=85",
     href: "#work",
   },
   {
     title: "03 · High-Speed Interfaces",
     caption: "Pixel-perfect Tailwind CSS, React & zero-jank micro-interactions.",
-    image: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80",
+    image: "https://images.unsplash.com/photo-1774382137454-60281271e0a5?auto=format&fit=crop&w=1400&q=85",
     href: "#skills",
   },
   {
     title: "04 · Cloud & Reliability",
     caption: "AWS EC2, Nginx reverse proxies, SSL hardening & 99.9% uptime.",
-    image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80",
+    image: "https://images.unsplash.com/photo-1791734016865-43e1287aa8b3?auto=format&fit=crop&w=1400&q=85",
     href: "#contact",
   },
 ]
