@@ -23,6 +23,7 @@ import {
   CheckCircle2,
   GraduationCap,
 } from "lucide-react"
+import { ArcGallery, type ArcItem } from "@/components/ui/arc-gallery"
 
 // Social / Brand Icons
 function GithubIcon({ className = "h-4 w-4" }: { className?: string }) {
@@ -149,6 +150,33 @@ const DISCIPLINES = [
     tagline: "AWS EC2, Nginx & DevOps",
     description:
       "Production deployment pipelines, SSL hardening, reverse proxies, environment segregation, and 99.9% uptime architectures.",
+  },
+]
+
+const PHILOSOPHY_ARC_ITEMS: ArcItem[] = [
+  {
+    title: "01 · Architect & Model",
+    caption: "Schema design, microservice boundaries & Redis/PostgreSQL caching.",
+    image: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80",
+    href: "#work",
+  },
+  {
+    title: "02 · Engineering & APIs",
+    caption: "High-throughput Node.js, NestJS & Next.js systems with strict TypeScript.",
+    image: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80",
+    href: "#work",
+  },
+  {
+    title: "03 · High-Speed Interfaces",
+    caption: "Pixel-perfect Tailwind CSS, React & zero-jank micro-interactions.",
+    image: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80",
+    href: "#skills",
+  },
+  {
+    title: "04 · Cloud & Reliability",
+    caption: "AWS EC2, Nginx reverse proxies, SSL hardening & 99.9% uptime.",
+    image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80",
+    href: "#contact",
   },
 ]
 
@@ -1325,16 +1353,25 @@ export default function PortfolioMain() {
           </div>
         </section>
 
-        {/* How We Work / Disciplines Section (Halden "Our Services" + 3D Constellation) */}
-        <section id="services" className="relative overflow-hidden border-t border-white/10 px-6 py-24 sm:px-10 lg:py-32">
-          {/* 3D Interactive Starfield & Constellation Background */}
+        {/* How We Work / Disciplines Section (ArcGallery WebGL + 3D Constellation) */}
+        <section id="services" className="relative overflow-hidden border-t border-white/10 bg-[#05070d]">
           <ConstellationCanvas3D />
-
-          {/* Subtle Deep-Space Ambient Glow */}
-          <div className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#2176ff]/[0.06] blur-[130px]" />
-
-          <div className="relative z-10 mx-auto max-w-7xl">
-            <div className="mb-16">
+          <ArcGallery
+            items={PHILOSOPHY_ARC_ITEMS}
+            curve={1}
+            split={1}
+            parallax={1}
+            accent="#5c9bff"
+            ink="rgba(237, 245, 252, 0.72)"
+            titleWeight={600}
+            captionWeight={400}
+            cursor={
+              <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#5c9bff]/40 bg-[#edf5fc] font-mono text-[11px] font-bold uppercase tracking-wider text-[#05070d] shadow-[0_16px_36px_-12px_rgba(33,118,255,0.65)]">
+                View
+              </span>
+            }
+          >
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 mx-auto max-w-7xl px-6 pt-16 sm:px-10 lg:pt-20">
               <span className="font-mono text-xs uppercase tracking-widest text-[#2176ff]">
                 // 03. Engineering Philosophy
               </span>
@@ -1342,39 +1379,7 @@ export default function PortfolioMain() {
                 How I <span className="text-[#2176ff]">Build Systems</span>
               </h2>
             </div>
-
-            <div className="relative grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              {/* Faint Constellation Spine connecting the 4 Nodes on Desktop */}
-              <div className="pointer-events-none absolute left-12 right-12 top-10 hidden h-px bg-gradient-to-r from-[#2176ff]/0 via-[#2176ff]/35 to-[#2176ff]/0 lg:block" />
-
-              {DISCIPLINES.map((d) => (
-                <div
-                  key={d.step}
-                  className="group relative flex flex-col justify-between rounded-3xl border border-white/10 bg-[#0c0d12]/75 p-8 backdrop-blur-md transition-all duration-300 hover:-translate-y-1.5 hover:border-[#2176ff]/70 hover:bg-[#10121a]/85 hover:shadow-[0_20px_50px_-15px_rgba(33,118,255,0.28)]"
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-bold text-[#2176ff]">{d.step}</span>
-                      <span className="h-2 w-2 rounded-full bg-[#5c9bff]/70 shadow-[0_0_10px_#5c9bff] transition-all duration-300 group-hover:scale-125 group-hover:bg-[#edf5fc] group-hover:shadow-[0_0_16px_#5c9bff]" />
-                    </div>
-                    <h3 className="mt-4 font-display text-xl font-bold text-white transition-colors group-hover:text-[#5c9bff]">
-                      {d.name}
-                    </h3>
-                    <div className="mt-1 font-mono text-[11px] text-[#9a9a9a]">{d.tagline}</div>
-                    <p className="mt-4 font-sans text-xs leading-relaxed text-[#b4b8c2]">
-                      {d.description}
-                    </p>
-                  </div>
-                  <div className="mt-8 border-t border-white/10 pt-4">
-                    <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-white/45 transition-colors group-hover:text-white">
-                      <span>Strict Verification</span>
-                      <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          </ArcGallery>
         </section>
 
         {/* Capabilities / Skills Matrix (Halden Grid) */}
