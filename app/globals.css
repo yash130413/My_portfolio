@@ -140,10 +140,18 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-color: #05070d;
     font-family: 'Plus Jakarta Sans', sans-serif;
   }
   html {
+    background-color: #05070d;
     scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 

@@ -136,7 +136,7 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
     const el = canvas.current!;
     const dot = pane.querySelector<HTMLDivElement>("[data-cursor]");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const gl = el.getContext("webgl2", { premultipliedAlpha: true, antialias: true });
+    const gl = el.getContext("webgl2", { premultipliedAlpha: true, antialias: false });
     if (!gl) return;
     const n = items.length;
 
@@ -180,11 +180,10 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
 
     // Each panel has two textures: its name and caption drawn on a canvas, and the photo itself, so the photo can
     // drift inside its frame while everything bends as one.
-    const pictures = items.map((it) => {
+    const pictures = items.map(() => {
       const img = new Image();
       img.crossOrigin = "anonymous"; // so WebGL may read pictures from another server that allows it
       img.decoding = "async";
-      img.src = it.image;
       return img;
     });
     const textures = items.map(() => gl.createTexture()!);
@@ -256,7 +255,7 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
     const layout = () => {
       W = pane.clientWidth;
       H = pane.clientHeight;
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(W < 640 ? 1.25 : 1.75, window.devicePixelRatio || 1);
       el.width = Math.round(W * dpr);
       el.height = Math.round(H * dpr);
       const phone = W < 640;
@@ -282,7 +281,7 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
     const bend = { x: 0, v: 0 };
     // Dragging or swiping moves the strip too, with a throw that carries and slows.
     const drag = { off: 0, vel: 0, down: false, x: 0, t: 0, v: 0, moved: 0, id: -1 };
-    let born = performance.now();
+    let born: number | null = null;
     const ptr = { x: 0, y: 0, tx: 0, ty: 0, on: 0, inside: false };
     let hovered = -1;
     // Where each panel was drawn last frame, so a tap can find what it landed on.
@@ -343,7 +342,7 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
       // list fills the strip.
       // Measured on the same clock that set `born`: the frame's own timestamp can be a little earlier, which made the
       // first frame think the reveal hadn't started, draw nothing and go to rest until the pointer woke it.
-      const since = reduced ? 99 : (performance.now() - born) / 1000;
+      const since = reduced ? 99 : born === null ? 0 : (performance.now() - born) / 1000;
       const base = Math.floor(pos.x);
       const reach = Math.ceil((W / 2 + size.w) / stepPx) + 1;
       for (let k = base - reach; k <= base + reach; k++) {
@@ -385,13 +384,14 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
       // Rest once the reveal is done and the strip, the swell and the cursor have all settled, or when off screen; the
       // wheel, the pointer or a resize wakes it.
       const moving =
-        (Number.isFinite(since) && since < 2) || Math.abs(goal - pos.x) > 1e-4 || Math.abs(pos.v) > 1e-3 || bend.x > 1e-3 || Math.abs(bend.v) > 1e-3 || drag.down || Math.abs(drag.vel) > 1e-3 || cursorMoving;
+        (born !== null && since < 2) || Math.abs(goal - pos.x) > 1e-4 || Math.abs(pos.v) > 1e-3 || bend.x > 1e-3 || Math.abs(bend.v) > 1e-3 || drag.down || Math.abs(drag.vel) > 1e-3 || cursorMoving;
       if (visible && moving) raf = requestAnimationFrame(frame);
       else running = false;
     };
 
     let running = false;
-    let visible = true;
+    let visible = false;
+    let imagesStarted = false;
     const wake = () => {
       if (running || !visible) return;
       running = true;
@@ -401,6 +401,7 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
     const io = new IntersectionObserver(
       ([e]) => {
         visible = e.isIntersecting;
+        if (visible) startImages();
         wake();
       },
       { rootMargin: "100px" },
@@ -416,15 +417,20 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
       img.addEventListener("load", fn);
       return fn;
     });
-    // The reveal starts once the pictures and the type are ready, so nothing pops in half drawn.
-    Promise.all([document.fonts.ready, ...pictures.map((img) => img.decode().catch(() => undefined))]).then(() => {
-      if (disposed) return;
-      paintAll();
-      items.forEach((_, i) => upload(i));
-      born = performance.now();
-      wake();
-    });
-    born = Infinity;
+    const startImages = () => {
+      if (imagesStarted) return;
+      imagesStarted = true;
+      pictures.forEach((img, i) => {
+        img.src = items[i].image;
+      });
+      Promise.all([document.fonts.ready, ...pictures.map((img) => img.decode().catch(() => undefined))]).then(() => {
+        if (disposed) return;
+        paintAll();
+        items.forEach((_, i) => upload(i));
+        born = performance.now();
+        wake();
+      });
+    };
     let timer = 0;
     const ro = new ResizeObserver(() => {
       clearTimeout(timer);

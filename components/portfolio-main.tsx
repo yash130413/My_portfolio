@@ -381,14 +381,18 @@ function SkillTiltCard({
 
 function SkillsCarousel3D() {
   const total = SKILLS_MATRIX.length
-  const [cardPositions, setCardPositions] = useState<number[]>([0, 0, 0, 0])
-  const [ringPos, setRingPos] = useState(0)
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
+  const [focusedIndex, setFocusedIndex] = useState(0)
   const [spreadX, setSpreadX] = useState(320)
+  const stageRef = React.useRef<HTMLDivElement>(null)
+  const ringRef = React.useRef<HTMLDivElement>(null)
+  const cardElements = React.useRef<(HTMLDivElement | null)[]>([])
   const targetPosRef = React.useRef(0)
   const currentPosRef = React.useRef(0)
   const cardPosRef = React.useRef<number[]>([0, 0, 0, 0])
   const hoveredIndexRef = React.useRef<number | null>(null)
+  const focusedIndexRef = React.useRef(0)
+  const wakeRef = React.useRef<() => void>(() => {})
   const dragRef = React.useRef({
     active: false,
     startX: 0,
@@ -413,13 +417,19 @@ function SkillsCarousel3D() {
 
   useEffect(() => {
     let rafId = 0
+    let visible = false
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
     const tick = () => {
-      if (!dragRef.current.active) {
+      rafId = 0
+      if (!visible || document.hidden) return
+
+      if (!dragRef.current.active && !reducedMotion) {
         targetPosRef.current += 0.0022
       }
 
       const diff = targetPosRef.current - currentPosRef.current
-      currentPosRef.current += diff * (dragRef.current.active ? 0.28 : 0.09)
+      currentPosRef.current += diff * (reducedMotion ? 1 : dragRef.current.active ? 0.28 : 0.09)
 
       const orbit = currentPosRef.current
       const nextCards = cardPosRef.current.map((pos, idx) => {
@@ -428,18 +438,80 @@ function SkillsCarousel3D() {
         }
         let delta = (((orbit - pos) % total) + total) % total
         if (delta > total / 2) delta -= total
-        return pos + delta * (dragRef.current.active ? 0.28 : 0.085)
+        return pos + delta * (reducedMotion ? 1 : dragRef.current.active ? 0.28 : 0.085)
       })
 
       cardPosRef.current = nextCards
-      setRingPos(orbit)
-      setCardPositions([...nextCards])
+      if (ringRef.current) {
+        ringRef.current.style.transform = `rotateZ(${(orbit * 90).toFixed(2)}deg)`
+      }
 
-      rafId = requestAnimationFrame(tick)
+      let nextFocused = hoveredIndexRef.current
+      if (nextFocused === null) {
+        nextFocused = nextCards.findIndex((pos, idx) => Math.cos(((idx - pos) * Math.PI) / 2) > 0.88)
+      }
+      if (nextFocused >= 0 && nextFocused !== focusedIndexRef.current) {
+        focusedIndexRef.current = nextFocused
+        setFocusedIndex(nextFocused)
+      }
+
+      nextCards.forEach((pos, idx) => {
+        const element = cardElements.current[idx]
+        if (!element) return
+        const angle = ((idx - pos) * Math.PI) / 2
+        const cos = Math.cos(angle)
+        const sin = Math.sin(angle)
+        const isHovered = hoveredIndexRef.current === idx
+        const x = sin * spreadX
+        const y = -sin * 24
+        const z = (cos - 1) * 190 + (isHovered ? 35 : 0)
+        const rotateY = -sin * 28
+        const scale = 0.72 + 0.28 * ((cos + 1) / 2) + (isHovered ? 0.03 : 0)
+        const opacity = isHovered ? 1 : 0.2 + 0.8 * Math.max(0, (cos + 0.65) / 1.65)
+
+        element.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`
+        element.style.opacity = opacity.toFixed(3)
+        element.style.zIndex = isHovered ? "40" : String(Math.round(((cos + 1) / 2) * 30))
+        element.style.filter = !isHovered && cos < -0.25 ? "blur(1.5px)" : "none"
+        element.style.pointerEvents = !isHovered && cos < -0.35 ? "none" : "auto"
+      })
+
+      if (!reducedMotion || Math.abs(targetPosRef.current - currentPosRef.current) > 0.001) {
+        rafId = requestAnimationFrame(tick)
+      }
     }
-    rafId = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafId)
-  }, [total])
+
+    const wake = () => {
+      if (visible && !document.hidden && !rafId) rafId = requestAnimationFrame(tick)
+    }
+    wakeRef.current = wake
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible) wake()
+      else if (rafId) {
+        cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+    })
+    if (stageRef.current) observer.observe(stageRef.current)
+
+    const onVisibilityChange = () => {
+      if (document.hidden && rafId) {
+        cancelAnimationFrame(rafId)
+        rafId = 0
+      } else {
+        wake()
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange)
+
+    return () => {
+      observer.disconnect()
+      document.removeEventListener("visibilitychange", onVisibilityChange)
+      cancelAnimationFrame(rafId)
+      wakeRef.current = () => {}
+    }
+  }, [spreadX, total])
 
   const goToIndex = (index: number) => {
     const currentWrapped = ((Math.round(targetPosRef.current) % total) + total) % total
@@ -447,6 +519,7 @@ function SkillsCarousel3D() {
     if (delta > total / 2) delta -= total
     if (delta < -total / 2) delta += total
     targetPosRef.current = Math.round(targetPosRef.current) + delta
+    wakeRef.current()
   }
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -457,6 +530,7 @@ function SkillsCarousel3D() {
       moved: false,
     }
     e.currentTarget.setPointerCapture(e.pointerId)
+    wakeRef.current()
   }
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -464,6 +538,7 @@ function SkillsCarousel3D() {
     const dx = e.clientX - dragRef.current.startX
     if (Math.abs(dx) > 6) dragRef.current.moved = true
     targetPosRef.current = dragRef.current.startTarget - dx / 250
+    wakeRef.current()
   }
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -475,12 +550,13 @@ function SkillsCarousel3D() {
       // ignore if not captured
     }
     targetPosRef.current = Math.round(targetPosRef.current)
+    wakeRef.current()
   }
 
   const ringWidth = spreadX * 2.35
 
   return (
-    <div className="relative">
+    <div ref={stageRef} className="relative">
       {/* 3D Planetary Orbit Stage */}
       <div
         className="relative mx-auto flex h-[500px] sm:h-[530px] w-full items-center justify-center overflow-visible touch-pan-y cursor-grab active:cursor-grabbing [perspective:1450px]"
@@ -520,9 +596,10 @@ function SkillsCarousel3D() {
             <div className="absolute inset-0 rounded-full border border-[#2176ff]/20 shadow-[0_0_45px_rgba(33,118,255,0.18),inset_0_0_35px_rgba(33,118,255,0.12)]" />
             {/* Primary Luminous Orbital Track */}
             <div
+              ref={ringRef}
               className="absolute inset-5 rounded-full border-[1.5px] border-sky-400/40 shadow-[0_0_24px_rgba(56,189,248,0.25)]"
               style={{
-                transform: `rotateZ(${(ringPos * 90).toFixed(2)}deg)`,
+                transform: "rotateZ(0deg)",
               }}
             >
               <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-[#5c9bff] shadow-[0_0_16px_#5c9bff]" />
@@ -533,7 +610,7 @@ function SkillsCarousel3D() {
           </div>
 
           {SKILLS_MATRIX.map((skill, i) => {
-            const pos = cardPositions[i] ?? 0
+            const pos = 0
             const angle = ((i - pos) * Math.PI) / 2
             const cos = Math.cos(angle)
             const sin = Math.sin(angle)
@@ -541,27 +618,36 @@ function SkillsCarousel3D() {
 
             const x = sin * spreadX
             const y = -sin * 24
-            const z = (cos - 1) * 190 + (isHovered ? 35 : 0)
+            const z = (cos - 1) * 190
             const rotateY = -sin * 28
-            const scale = 0.72 + 0.28 * ((cos + 1) / 2) + (isHovered ? 0.03 : 0)
-            const opacity = isHovered
-              ? 1
-              : 0.2 + 0.8 * Math.max(0, (cos + 0.65) / 1.65)
-            const zIndex = isHovered ? 40 : Math.round(((cos + 1) / 2) * 30)
-            const isFocused = cos > 0.88 || isHovered
+            const scale = 0.72 + 0.28 * ((cos + 1) / 2)
+            const opacity = 0.2 + 0.8 * Math.max(0, (cos + 0.65) / 1.65)
+            const zIndex = Math.round(((cos + 1) / 2) * 30)
+            const isFocused = focusedIndex === i || isHovered
 
             return (
               <div
                 key={skill.category}
-                onMouseEnter={() => setHoveredIndex(i)}
-                onMouseLeave={() => setHoveredIndex((prev) => (prev === i ? null : prev))}
+                ref={(element) => {
+                  cardElements.current[i] = element
+                }}
+                onMouseEnter={() => {
+                  hoveredIndexRef.current = i
+                  setHoveredIndex(i)
+                  wakeRef.current()
+                }}
+                onMouseLeave={() => {
+                  hoveredIndexRef.current = null
+                  setHoveredIndex((prev) => (prev === i ? null : prev))
+                  wakeRef.current()
+                }}
                 className="absolute w-[300px] sm:w-[340px] min-h-[455px] sm:min-h-[470px]"
                 style={{
                   transform: `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
                   opacity: Number(opacity.toFixed(3)),
                   zIndex,
-                  filter: !isHovered && cos < -0.25 ? "blur(1.5px)" : "none",
-                  pointerEvents: !isHovered && cos < -0.35 ? "none" : "auto",
+                  filter: cos < -0.25 ? "blur(1.5px)" : "none",
+                  pointerEvents: cos < -0.35 ? "none" : "auto",
                   transformStyle: "preserve-3d",
                   willChange: "transform, opacity",
                 }}
@@ -595,8 +681,10 @@ function ConstellationCanvas3D() {
     let rafId = 0
     let width = 0
     let height = 0
+    let visible = false
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-    const STAR_COUNT = 95
+    const STAR_COUNT = window.innerWidth < 640 ? 48 : 95
     const stars = Array.from({ length: STAR_COUNT }, (_, idx) => ({
       x: (Math.random() - 0.5) * 2.2,
       y: (Math.random() - 0.5) * 2.0,
@@ -625,9 +713,9 @@ function ConstellationCanvas3D() {
     const resize = () => {
       const parent = canvas.parentElement
       if (!parent) return
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
       width = parent.clientWidth
       height = parent.clientHeight
+      const dpr = Math.min(window.devicePixelRatio || 1, width < 640 ? 1.25 : 2)
       canvas.width = Math.floor(width * dpr)
       canvas.height = Math.floor(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -652,11 +740,17 @@ function ConstellationCanvas3D() {
     }
 
     resize()
-    window.addEventListener("resize", resize)
+    const onResize = () => {
+      resize()
+      wake()
+    }
+    window.addEventListener("resize", onResize)
     window.addEventListener("mousemove", handlePointerMove, { passive: true })
 
     let frame = 0
     const render = () => {
+      rafId = 0
+      if (!visible || document.hidden) return
       frame += 1
       ctx.clearRect(0, 0, width, height)
 
@@ -794,13 +888,37 @@ function ConstellationCanvas3D() {
         }
       }
 
-      rafId = requestAnimationFrame(render)
+      if (!reducedMotion) rafId = requestAnimationFrame(render)
     }
 
-    rafId = requestAnimationFrame(render)
+    const wake = () => {
+      if (visible && !document.hidden && !rafId) rafId = requestAnimationFrame(render)
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible) wake()
+      else if (rafId) {
+        cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+    })
+    if (canvas.parentElement) observer.observe(canvas.parentElement)
+
+    const onVisibilityChange = () => {
+      if (document.hidden && rafId) {
+        cancelAnimationFrame(rafId)
+        rafId = 0
+      } else {
+        wake()
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange)
+
     return () => {
       cancelAnimationFrame(rafId)
-      window.removeEventListener("resize", resize)
+      observer.disconnect()
+      document.removeEventListener("visibilitychange", onVisibilityChange)
+      window.removeEventListener("resize", onResize)
       window.removeEventListener("mousemove", handlePointerMove)
     }
   }, [])
@@ -816,12 +934,10 @@ function ConstellationCanvas3D() {
 
 export default function PortfolioMain() {
   const [copied, setCopied] = useState(false)
-  const [activeTab, setActiveTab] = useState("all")
-  const [soundEnabled, setSoundEnabled] = useState(false)
-  const [currentTime, setCurrentTime] = useState("")
   const [activeProjectIndex, setActiveProjectIndex] = useState(0)
-  const [scrollProgress, setScrollProgress] = useState(0)
+  const clockRef = React.useRef<HTMLTimeElement>(null)
   const workContainerRef = React.useRef<HTMLDivElement>(null)
+  const activeProjectIndexRef = React.useRef(0)
 
   const email = "yashrohilla1204@gmail.com"
   const phone = "+91 9354139378"
@@ -833,17 +949,29 @@ export default function PortfolioMain() {
       if (!ticking) {
         window.requestAnimationFrame(() => {
           if (workContainerRef.current) {
-            const rect = workContainerRef.current.getBoundingClientRect()
-            const totalScrollable = workContainerRef.current.offsetHeight - window.innerHeight
+            const container = workContainerRef.current
+            const rect = container.getBoundingClientRect()
+            const totalScrollable = container.offsetHeight - window.innerHeight
             if (totalScrollable > 0) {
               const currentScroll = -rect.top
               const rawProgress = Math.min(Math.max(currentScroll / totalScrollable, 0), 0.999)
-              setScrollProgress(rawProgress)
-              
-              const numProjects = PROJECTS.length
-              const step = 1 / numProjects
-              const idx = Math.min(Math.floor(rawProgress / step), numProjects - 1)
-              setActiveProjectIndex(idx)
+              const activeIndex = Math.min(
+                Math.floor(rawProgress * PROJECTS.length),
+                PROJECTS.length - 1,
+              )
+              if (activeProjectIndexRef.current !== activeIndex) {
+                activeProjectIndexRef.current = activeIndex
+                setActiveProjectIndex(activeIndex)
+              }
+              container.querySelectorAll<HTMLElement>("[data-project-card]").forEach((card, idx) => {
+                const offset = Math.max(-1, Math.min(1, rawProgress * PROJECTS.length - idx))
+                const image = card.querySelector<HTMLElement>("[data-project-image]")
+                if (image) image.style.transform = `translate3d(0, ${offset * -30}px, 0) scale(1.08)`
+                card.querySelectorAll<HTMLElement>("[data-project-parallax]").forEach((element) => {
+                  const factor = Number(element.dataset.projectParallax ?? 1)
+                  element.style.transform = `translate3d(0, ${offset * -12 * factor}px, 0)`
+                })
+              })
             }
           }
           ticking = false
@@ -853,20 +981,21 @@ export default function PortfolioMain() {
     }
 
     window.addEventListener("scroll", handleScroll, { passive: true })
+    handleScroll()
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
 
   useEffect(() => {
     const updateTime = () => {
       const now = new Date()
-      setCurrentTime(
-        now.toLocaleTimeString("en-IN", {
+      if (clockRef.current) {
+        clockRef.current.textContent = now.toLocaleTimeString("en-IN", {
           timeZone: "Asia/Kolkata",
           hour: "2-digit",
           minute: "2-digit",
           hour12: true,
         })
-      )
+      }
     }
     updateTime()
     const timer = setInterval(updateTime, 1000)
@@ -950,7 +1079,7 @@ export default function PortfolioMain() {
             {/* Live Clock / Location Tag */}
             <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 font-mono text-[11px] text-white/60 lg:flex">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-              <span>DELHI NCR {currentTime || "03:45 PM"}</span>
+              <span>DELHI NCR <time ref={clockRef}>03:45 PM</time></span>
             </div>
 
             {/* Let's Talk Magnetic Halden Capsule Button */}
@@ -1099,12 +1228,15 @@ export default function PortfolioMain() {
                             ? "w-10 bg-[#2176ff] shadow-[0_0_12px_#2176ff]"
                             : "w-2.5 bg-white/20 hover:bg-white/40"
                         }`}
+                        data-project-indicator
                         aria-label={`Go to project ${i + 1}`}
                       />
                     ))}
                   </div>
                   <span className="font-mono text-xs text-white/50">
-                    0{activeProjectIndex + 1} / 0{PROJECTS.length}
+                    <span data-project-counter>
+                      0{activeProjectIndex + 1} / 0{PROJECTS.length}
+                    </span>
                   </span>
                 </div>
               </div>
@@ -1116,7 +1248,7 @@ export default function PortfolioMain() {
                   const isPast = activeProjectIndex > idx
 
                   // Continuous parallax offset based on scroll progress
-                  const projectProgress = (scrollProgress * PROJECTS.length) - idx
+                  const projectProgress = -idx
                   // -1 (entering) to 0 (focused) to +1 (exiting)
                   const clampedOffset = Math.max(-1, Math.min(1, projectProgress))
                   const parallaxImageY = clampedOffset * -30
@@ -1125,6 +1257,7 @@ export default function PortfolioMain() {
                   return (
                     <article
                       key={proj.title}
+                      data-project-card
                       className={`group absolute inset-0 overflow-hidden rounded-3xl border bg-[#0a090c]/95 shadow-2xl backdrop-blur-2xl transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         isActive
                           ? "opacity-100 translate-y-0 scale-100 pointer-events-auto border-[#2176ff]/70 shadow-[0_0_80px_rgba(33,118,255,0.25)] ring-1 ring-[#2176ff]/30 z-20"
@@ -1143,6 +1276,9 @@ export default function PortfolioMain() {
                           <img
                             src={proj.image}
                             alt={proj.title}
+                            loading="lazy"
+                            decoding="async"
+                            data-project-image
                             style={{
                               transform: `translate3d(0, ${parallaxImageY}px, 0) scale(1.08)`,
                               transition: "transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
@@ -1154,6 +1290,7 @@ export default function PortfolioMain() {
 
                           {/* Futuristic Corner Badge & Live Ping */}
                           <div
+                            data-project-parallax="0.8"
                             style={{
                               transform: `translate3d(0, ${parallaxTextY * 0.8}px, 0)`,
                             }}
@@ -1168,6 +1305,7 @@ export default function PortfolioMain() {
 
                           {/* Live Metric HUD Card with Glowing Indicator */}
                           <div
+                            data-project-parallax="0.5"
                             style={{
                               transform: `translate3d(0, ${parallaxTextY * 0.5}px, 0)`,
                             }}
@@ -1188,6 +1326,7 @@ export default function PortfolioMain() {
 
                         {/* Project Information Panel with Staggered Hierarchy */}
                         <div
+                          data-project-parallax="1"
                           style={{
                             transform: `translate3d(0, ${parallaxTextY}px, 0)`,
                           }}

@@ -76,7 +76,6 @@ export default function MetroHero({
     let targetProgress = 0
     let currentProgress = 0
     let hasStartedScrolling = false
-    let isSeeking = false
     let pendingTime: number | null = null
     let locked = false
     let lockedScrollY = 0
@@ -206,6 +205,7 @@ export default function MetroHero({
       const next = clamp(targetProgress + deltaY / scrubDistance, 0, 1)
       targetProgress = next
       if (targetProgress > 0.001) hasStartedScrolling = true
+      scheduleFrame()
       return true
     }
 
@@ -257,13 +257,18 @@ export default function MetroHero({
     section.addEventListener("touchstart", onTouchStart, { passive: true, capture: true })
     section.addEventListener("touchmove", onTouchMove, { passive: false, capture: true })
 
+    function scheduleFrame() {
+      if (!rafId) rafId = requestAnimationFrame(frame)
+    }
+
     function frame() {
+      rafId = 0
       // Smooth damped lerp with momentum:
       const diff = targetProgress - currentProgress
       if (Math.abs(diff) < 0.0001) {
         currentProgress = targetProgress
       } else {
-        currentProgress += diff * 0.085
+        currentProgress += reduceMotion ? diff : diff * 0.085
       }
 
       const atEnd = currentProgress >= 0.88
@@ -305,11 +310,12 @@ export default function MetroHero({
         progressBarRef.current.style.transform = `scaleX(${currentProgress})`
       }
 
-      rafId = requestAnimationFrame(frame)
-    }
-
-    if (!reduceMotion) {
-      rafId = requestAnimationFrame(frame)
+      if (
+        Math.abs(targetProgress - currentProgress) >= 0.0001 ||
+        videoRef.current?.seeking
+      ) {
+        scheduleFrame()
+      }
     }
 
     return () => {
@@ -344,9 +350,10 @@ export default function MetroHero({
       <video
         ref={videoRef}
         src={videoSrc}
+        poster="/city-bg.jpg"
         muted
         playsInline
-        preload="auto"
+        preload="metadata"
         style={{
           position: "absolute",
           inset: 0,
