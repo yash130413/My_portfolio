@@ -271,7 +271,7 @@ function SkillTiltCard({
             : "0 15px 35px -15px rgba(0,0,0,0.7)",
           borderColor: isFocused ? `${skill.accentHex}88` : "rgba(255,255,255,0.12)",
         }}
-        className="relative flex h-full flex-col rounded-3xl border bg-[#0c0d12]/90 p-7 sm:p-8 backdrop-blur-xl will-change-transform"
+        className="relative flex h-full flex-col rounded-3xl border bg-[#0c0d12]/96 p-7 sm:p-8 backdrop-blur-xl will-change-transform"
       >
         {/* Cursor-Tracking Radial Spotlight */}
         <div
@@ -330,13 +330,13 @@ function SkillTiltCard({
 
           {/* Floating 3D Skill Items */}
           <ul
-            className="mt-6 space-y-2.5"
+            className="mt-5 space-y-1.5"
             style={{ transform: "translateZ(40px)", transformStyle: "preserve-3d" }}
           >
             {skill.items.map((item) => (
               <li
                 key={item}
-                className={`group/item -mx-2.5 flex items-center gap-3 rounded-xl border border-transparent px-2.5 py-1.5 transition-all duration-200 hover:border-white/10 hover:bg-white/[0.05] ${skill.itemClass}`}
+                className={`group/item -mx-2.5 flex items-center gap-3 rounded-xl border border-transparent px-2.5 py-1 transition-all duration-200 hover:border-white/10 hover:bg-white/[0.05] ${skill.itemClass}`}
               >
                 <span
                   className={`h-1.5 w-1.5 shrink-0 rounded-full transition-all duration-200 group-hover/item:scale-125 ${skill.dotClass}`}
@@ -353,17 +353,24 @@ function SkillTiltCard({
 
 function SkillsCarousel3D() {
   const total = SKILLS_MATRIX.length
-  const [renderPos, setRenderPos] = useState(0)
+  const [cardPositions, setCardPositions] = useState<number[]>([0, 0, 0, 0])
+  const [ringPos, setRingPos] = useState(0)
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [spreadX, setSpreadX] = useState(320)
   const targetPosRef = React.useRef(0)
   const currentPosRef = React.useRef(0)
-  const isHoveredRef = React.useRef(false)
+  const cardPosRef = React.useRef<number[]>([0, 0, 0, 0])
+  const hoveredIndexRef = React.useRef<number | null>(null)
   const dragRef = React.useRef({
     active: false,
     startX: 0,
     startTarget: 0,
     moved: false,
   })
+
+  useEffect(() => {
+    hoveredIndexRef.current = hoveredIndex
+  }, [hoveredIndex])
 
   useEffect(() => {
     const updateSpread = () => {
@@ -379,19 +386,32 @@ function SkillsCarousel3D() {
   useEffect(() => {
     let rafId = 0
     const tick = () => {
-      if (!dragRef.current.active && !isHoveredRef.current) {
-        targetPosRef.current += 0.002
+      if (!dragRef.current.active) {
+        targetPosRef.current += 0.0022
       }
+
       const diff = targetPosRef.current - currentPosRef.current
-      if (Math.abs(diff) > 0.0002) {
-        currentPosRef.current += diff * (dragRef.current.active ? 0.28 : 0.085)
-        setRenderPos(currentPosRef.current)
-      }
+      currentPosRef.current += diff * (dragRef.current.active ? 0.28 : 0.09)
+
+      const orbit = currentPosRef.current
+      const nextCards = cardPosRef.current.map((pos, idx) => {
+        if (hoveredIndexRef.current === idx && !dragRef.current.active) {
+          return pos
+        }
+        let delta = (((orbit - pos) % total) + total) % total
+        if (delta > total / 2) delta -= total
+        return pos + delta * (dragRef.current.active ? 0.28 : 0.085)
+      })
+
+      cardPosRef.current = nextCards
+      setRingPos(orbit)
+      setCardPositions([...nextCards])
+
       rafId = requestAnimationFrame(tick)
     }
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
-  }, [])
+  }, [total])
 
   const goToIndex = (index: number) => {
     const currentWrapped = ((Math.round(targetPosRef.current) % total) + total) % total
@@ -435,13 +455,7 @@ function SkillsCarousel3D() {
     <div className="relative">
       {/* 3D Planetary Orbit Stage */}
       <div
-        className="relative mx-auto flex h-[480px] sm:h-[510px] w-full items-center justify-center overflow-visible touch-pan-y cursor-grab active:cursor-grabbing [perspective:1450px]"
-        onMouseEnter={() => {
-          isHoveredRef.current = true
-        }}
-        onMouseLeave={() => {
-          isHoveredRef.current = false
-        }}
+        className="relative mx-auto flex h-[500px] sm:h-[530px] w-full items-center justify-center overflow-visible touch-pan-y cursor-grab active:cursor-grabbing [perspective:1450px]"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -480,7 +494,7 @@ function SkillsCarousel3D() {
             <div
               className="absolute inset-5 rounded-full border-[1.5px] border-sky-400/40 shadow-[0_0_24px_rgba(56,189,248,0.25)]"
               style={{
-                transform: `rotateZ(${(renderPos * 90).toFixed(2)}deg)`,
+                transform: `rotateZ(${(ringPos * 90).toFixed(2)}deg)`,
               }}
             >
               <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-[#5c9bff] shadow-[0_0_16px_#5c9bff]" />
@@ -491,29 +505,35 @@ function SkillsCarousel3D() {
           </div>
 
           {SKILLS_MATRIX.map((skill, i) => {
-            const angle = ((i - renderPos) * Math.PI) / 2
+            const pos = cardPositions[i] ?? 0
+            const angle = ((i - pos) * Math.PI) / 2
             const cos = Math.cos(angle)
             const sin = Math.sin(angle)
+            const isHovered = hoveredIndex === i
 
             const x = sin * spreadX
             const y = -sin * 24
-            const z = (cos - 1) * 190
+            const z = (cos - 1) * 190 + (isHovered ? 35 : 0)
             const rotateY = -sin * 28
-            const scale = 0.72 + 0.28 * ((cos + 1) / 2)
-            const opacity = 0.2 + 0.8 * Math.max(0, (cos + 0.65) / 1.65)
-            const zIndex = Math.round(((cos + 1) / 2) * 30)
-            const isFocused = cos > 0.88
+            const scale = 0.72 + 0.28 * ((cos + 1) / 2) + (isHovered ? 0.03 : 0)
+            const opacity = isHovered
+              ? 1
+              : 0.2 + 0.8 * Math.max(0, (cos + 0.65) / 1.65)
+            const zIndex = isHovered ? 40 : Math.round(((cos + 1) / 2) * 30)
+            const isFocused = cos > 0.88 || isHovered
 
             return (
               <div
                 key={skill.category}
-                className="absolute w-[300px] sm:w-[340px] h-[425px] sm:h-[445px]"
+                onMouseEnter={() => setHoveredIndex(i)}
+                onMouseLeave={() => setHoveredIndex((prev) => (prev === i ? null : prev))}
+                className="absolute w-[300px] sm:w-[340px] min-h-[455px] sm:min-h-[470px]"
                 style={{
                   transform: `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(3)})`,
                   opacity: Number(opacity.toFixed(3)),
                   zIndex,
-                  filter: cos < -0.25 ? "blur(1.5px)" : "none",
-                  pointerEvents: cos < -0.35 ? "none" : "auto",
+                  filter: !isHovered && cos < -0.25 ? "blur(1.5px)" : "none",
+                  pointerEvents: !isHovered && cos < -0.35 ? "none" : "auto",
                   transformStyle: "preserve-3d",
                   willChange: "transform, opacity",
                 }}
