@@ -116,6 +116,7 @@ const PROJECTS: Project[] = [
     tags: ["React.js", "Leaflet", "Flask (Python)", "Google Earth Engine", "GIS", "REST APIs"],
     image:
       "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80",
+    liveUrl: "https://geosight-maps.vercel.app/",
     githubUrl: "https://github.com/yash130413/GEOSIGHT",
   },
 ]
