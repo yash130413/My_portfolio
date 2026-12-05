@@ -8,14 +8,12 @@ import {
   Copy,
   Check,
   ArrowUp,
-  Sparkles,
   Layers,
   Cpu,
   Database,
   ExternalLink,
   Code2,
   Terminal,
-  Activity,
   Calendar,
   MapPin,
   Clock,
@@ -932,58 +930,177 @@ function ConstellationCanvas3D() {
   )
 }
 
+function ExpandingProjectsGrid({ projects }: { projects: Project[] }) {
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(0)
+  const gridStyle: React.CSSProperties & { "--project-columns": string } = {
+    "--project-columns": projects
+      .map((_, index) => (expandedIndex === index ? "2.2fr" : "0.9fr"))
+      .join(" "),
+  }
+
+  return (
+    <section id="work" className="relative border-t border-white/10 px-6 py-24 sm:px-10 lg:py-32">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-8 flex flex-col justify-between gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end">
+          <div>
+            <span className="font-mono text-[11px] uppercase tracking-widest text-[#2176ff]">
+              {"// 01. Portfolio Index"}
+            </span>
+            <h2 className="mt-2 font-display text-3xl font-bold uppercase tracking-tight text-white sm:text-4xl">
+              Selected <span className="text-[#2176ff]">Work</span>
+            </h2>
+          </div>
+          <span className="font-mono text-xs text-white/50">03 Flagship Builds</span>
+        </div>
+
+        <div
+          className="project-expanding-grid"
+          style={gridStyle}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") setExpandedIndex(null)
+          }}
+        >
+          {projects.map((project, index) => {
+            const expanded = expandedIndex === index
+            const detailsId = `project-details-${index}`
+
+            return (
+              <article
+                key={project.title}
+                data-expanded={expanded}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "mouse") setExpandedIndex(index)
+                }}
+                onFocusCapture={() => setExpandedIndex(index)}
+                className="group relative flex min-h-[430px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0a090c]/95 shadow-2xl transition-[border-color,box-shadow] duration-500 data-[expanded=true]:border-[#2176ff]/70 data-[expanded=true]:shadow-[0_0_48px_rgba(33,118,255,0.2)] md:min-h-[500px] lg:min-h-[620px]"
+              >
+                <div className="relative h-52 shrink-0 overflow-hidden bg-black/70 sm:h-60 lg:h-64">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={project.image}
+                    alt={`${project.title} project preview`}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0a090c] via-black/10 to-transparent" />
+                  <span className="absolute left-4 top-4 rounded-full border border-white/20 bg-black/65 px-3 py-1 font-mono text-[10px] text-white/80 backdrop-blur-sm">
+                    PROJECT {project.number}
+                  </span>
+                </div>
+
+                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#5c9bff]">
+                    {project.category}
+                  </span>
+                  <h3 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-white">
+                    {project.title}
+                  </h3>
+                  <p className="mt-1 font-heading text-sm font-semibold text-white/65">
+                    {project.subtitle}
+                  </p>
+
+                  <div className="mt-5 flex items-center gap-3 border-t border-white/10 pt-4">
+                    <span className="font-display text-2xl font-extrabold text-[#5c9bff]">
+                      {project.metric}
+                    </span>
+                    <span className="text-xs leading-snug text-white/60">{project.metricLabel}</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-controls={detailsId}
+                    onClick={() =>
+                      setExpandedIndex((current) => (current === index ? null : index))
+                    }
+                    className="mt-5 inline-flex min-h-11 items-center justify-between rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2 text-left font-mono text-xs text-white/80 transition-colors hover:border-[#5c9bff]/60 hover:bg-[#2176ff]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5c9bff]"
+                  >
+                    <span>{expanded ? "Hide project details" : "Explore project"}</span>
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className={`h-4 w-4 transition-transform duration-300 ${
+                        expanded ? "rotate-45" : ""
+                      }`}
+                    />
+                  </button>
+
+                  <div
+                    id={detailsId}
+                    aria-hidden={!expanded}
+                    inert={!expanded}
+                    className="project-expand-details"
+                  >
+                    <div className="min-h-0 overflow-hidden">
+                      <p className="mt-5 text-sm leading-relaxed text-[#b8b8b8]">
+                        {project.description}
+                      </p>
+
+                      <ul className="mt-4 space-y-2">
+                        {project.highlights.map((highlight) => (
+                          <li
+                            key={highlight}
+                            className="flex items-start gap-2 rounded-xl border border-white/5 bg-white/[0.02] p-2 text-xs leading-relaxed text-white/80"
+                          >
+                            <CheckCircle2
+                              aria-hidden="true"
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5c9bff]"
+                            />
+                            <span>{highlight}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        {project.tags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 font-mono text-[10px] text-white/70"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="mt-5 flex flex-wrap gap-3 border-t border-white/10 pt-4">
+                        {project.liveUrl && (
+                          <a
+                            href={project.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#edf5fc] px-4 py-2 font-heading text-xs font-bold text-black transition-colors hover:bg-[#2176ff] hover:text-white"
+                          >
+                            Live Demo <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+                        <a
+                          href={project.githubUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-2 font-mono text-xs text-white/85 transition-colors hover:border-white/40 hover:bg-white/10"
+                        >
+                          <GithubIcon className="h-3.5 w-3.5" />
+                          Source Code
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function PortfolioMain() {
   const [copied, setCopied] = useState(false)
-  const [activeProjectIndex, setActiveProjectIndex] = useState(0)
   const clockRef = React.useRef<HTMLTimeElement>(null)
-  const workContainerRef = React.useRef<HTMLDivElement>(null)
-  const activeProjectIndexRef = React.useRef(0)
 
   const email = "yashrohilla1204@gmail.com"
   const phone = "+91 9354139378"
-
-  useEffect(() => {
-    let ticking = false
-
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          if (workContainerRef.current) {
-            const container = workContainerRef.current
-            const rect = container.getBoundingClientRect()
-            const totalScrollable = container.offsetHeight - window.innerHeight
-            if (totalScrollable > 0) {
-              const currentScroll = -rect.top
-              const rawProgress = Math.min(Math.max(currentScroll / totalScrollable, 0), 0.999)
-              const activeIndex = Math.min(
-                Math.floor(rawProgress * PROJECTS.length),
-                PROJECTS.length - 1,
-              )
-              if (activeProjectIndexRef.current !== activeIndex) {
-                activeProjectIndexRef.current = activeIndex
-                setActiveProjectIndex(activeIndex)
-              }
-              container.querySelectorAll<HTMLElement>("[data-project-card]").forEach((card, idx) => {
-                const offset = Math.max(-1, Math.min(1, rawProgress * PROJECTS.length - idx))
-                const image = card.querySelector<HTMLElement>("[data-project-image]")
-                if (image) image.style.transform = `translate3d(0, ${offset * -30}px, 0) scale(1.08)`
-                card.querySelectorAll<HTMLElement>("[data-project-parallax]").forEach((element) => {
-                  const factor = Number(element.dataset.projectParallax ?? 1)
-                  element.style.transform = `translate3d(0, ${offset * -12 * factor}px, 0)`
-                })
-              })
-            }
-          }
-          ticking = false
-        })
-        ticking = true
-      }
-    }
-
-    window.addEventListener("scroll", handleScroll, { passive: true })
-    handleScroll()
-    return () => window.removeEventListener("scroll", handleScroll)
-  }, [])
 
   useEffect(() => {
     const updateTime = () => {
@@ -1190,225 +1307,7 @@ export default function PortfolioMain() {
           </div>
         </section>
 
-        {/* Selected Work Section (Scroll-Driven Vertical Pin to Fade / Slide Transition) */}
-        <section
-          id="work"
-          ref={workContainerRef}
-          className="relative border-t border-white/10"
-          style={{ height: `${PROJECTS.length * 160}vh` }}
-        >
-          {/* Sticky Container pinned during vertical scrolling */}
-          <div className="sticky top-0 flex h-screen w-full flex-col justify-center overflow-hidden px-6 py-6 sm:px-10 lg:py-8">
-            <div className="mx-auto w-full max-w-7xl flex flex-col max-h-[92vh]">
-              {/* Header & Slide Counter */}
-              <div className="mb-4 flex shrink-0 flex-col justify-between gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
-                <div>
-                  <span className="font-mono text-[11px] uppercase tracking-widest text-[#2176ff]">
-                    // 01. Portfolio Index
-                  </span>
-                  <h2 className="mt-1 font-display text-2xl sm:text-4xl font-bold uppercase tracking-tight text-white">
-                    Selected <span className="text-[#2176ff]">Work</span>
-                  </h2>
-                </div>
-
-                {/* Progress Indicators */}
-                <div className="flex items-center gap-3">
-                  <div className="flex gap-2">
-                    {PROJECTS.map((_, i) => (
-                      <button
-                        key={i}
-                        onClick={() => {
-                          if (!workContainerRef.current) return
-                          const sectionTop = workContainerRef.current.offsetTop
-                          const step = (workContainerRef.current.offsetHeight - window.innerHeight) / PROJECTS.length
-                          window.scrollTo({ top: sectionTop + i * step + 10, behavior: "smooth" })
-                        }}
-                        className={`h-2 transition-all duration-500 rounded-full ${
-                          activeProjectIndex === i
-                            ? "w-10 bg-[#2176ff] shadow-[0_0_12px_#2176ff]"
-                            : "w-2.5 bg-white/20 hover:bg-white/40"
-                        }`}
-                        data-project-indicator
-                        aria-label={`Go to project ${i + 1}`}
-                      />
-                    ))}
-                  </div>
-                  <span className="font-mono text-xs text-white/50">
-                    <span data-project-counter>
-                      0{activeProjectIndex + 1} / 0{PROJECTS.length}
-                    </span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Stack of Cards with Futuristic Studio UI & Micro-Animations */}
-              <div className="relative flex-1 min-h-[480px] sm:min-h-[520px] lg:min-h-[540px] w-full">
-                {PROJECTS.map((proj, idx) => {
-                  const isActive = activeProjectIndex === idx
-                  const isPast = activeProjectIndex > idx
-
-                  // Continuous parallax offset based on scroll progress
-                  const projectProgress = -idx
-                  // -1 (entering) to 0 (focused) to +1 (exiting)
-                  const clampedOffset = Math.max(-1, Math.min(1, projectProgress))
-                  const parallaxImageY = clampedOffset * -30
-                  const parallaxTextY = clampedOffset * -12
-
-                  return (
-                    <article
-                      key={proj.title}
-                      data-project-card
-                      className={`group absolute inset-0 overflow-hidden rounded-3xl border bg-[#0a090c]/95 shadow-2xl backdrop-blur-2xl transition-all duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        isActive
-                          ? "opacity-100 translate-y-0 scale-100 pointer-events-auto border-[#2176ff]/70 shadow-[0_0_80px_rgba(33,118,255,0.25)] ring-1 ring-[#2176ff]/30 z-20"
-                          : isPast
-                          ? "opacity-0 -translate-y-20 scale-[0.92] pointer-events-none border-white/5 z-10"
-                          : "opacity-0 translate-y-20 scale-[0.92] pointer-events-none border-white/5 z-0"
-                      }`}
-                    >
-                      {/* Interactive Neon Scanner Line (animates across top border of active card) */}
-                      <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#2176ff] to-transparent opacity-80" />
-
-                      <div className="grid h-full lg:grid-cols-12 min-h-full">
-                        {/* Project Visual / Mockup with Interactive HUD overlays */}
-                        <div className="relative aspect-[16/10] overflow-hidden bg-black/80 lg:aspect-auto lg:col-span-7 h-full">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={proj.image}
-                            alt={proj.title}
-                            loading="lazy"
-                            decoding="async"
-                            data-project-image
-                            style={{
-                              transform: `translate3d(0, ${parallaxImageY}px, 0) scale(1.08)`,
-                              transition: "transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)",
-                            }}
-                            className="h-full w-full object-cover will-change-transform transition-all duration-700 filter brightness-95 contrast-105 group-hover:scale-115 group-hover:brightness-105"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#0a090c] via-black/30 to-transparent opacity-90" />
-                          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-[#0a090c]/80 hidden lg:block" />
-
-                          {/* Futuristic Corner Badge & Live Ping */}
-                          <div
-                            data-project-parallax="0.8"
-                            style={{
-                              transform: `translate3d(0, ${parallaxTextY * 0.8}px, 0)`,
-                            }}
-                            className="absolute top-4 left-4 sm:top-6 sm:left-6 flex items-center gap-3 transition-transform duration-300"
-                          >
-                            <span className="flex items-center gap-2 rounded-full border border-white/20 bg-black/70 px-3 py-1 font-mono text-[11px] text-white backdrop-blur-xl">
-                              <span className="h-2 w-2 animate-pulse rounded-full bg-[#2176ff] shadow-[0_0_8px_#2176ff]" />
-                              <span>PROJECT {proj.number}</span>
-                            </span>
-                            <span className="font-mono text-xs text-white/40">/ 0{PROJECTS.length}</span>
-                          </div>
-
-                          {/* Live Metric HUD Card with Glowing Indicator */}
-                          <div
-                            data-project-parallax="0.5"
-                            style={{
-                              transform: `translate3d(0, ${parallaxTextY * 0.5}px, 0)`,
-                            }}
-                            className="absolute bottom-4 left-4 sm:bottom-6 sm:left-6 rounded-2xl border border-white/20 bg-[#0e0d11]/90 p-3 sm:p-4 backdrop-blur-2xl shadow-2xl transition-all duration-300 group-hover:border-[#2176ff]/60 group-hover:shadow-[0_0_30px_rgba(33,118,255,0.3)]"
-                          >
-                            <div className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-wider text-white/50">
-                              <Activity className="h-3 w-3 text-[#2176ff]" />
-                              <span>BENCHMARK METRIC</span>
-                            </div>
-                            <div className="mt-0.5 font-display text-2xl sm:text-3xl font-extrabold text-[#2176ff] tracking-tight">
-                              {proj.metric}
-                            </div>
-                            <div className="mt-0.5 font-mono text-[10px] sm:text-[11px] text-white/80 max-w-[240px] leading-snug">
-                              {proj.metricLabel}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Project Information Panel with Staggered Hierarchy */}
-                        <div
-                          data-project-parallax="1"
-                          style={{
-                            transform: `translate3d(0, ${parallaxTextY}px, 0)`,
-                          }}
-                          className="flex flex-col justify-between p-6 sm:p-8 lg:p-10 lg:col-span-5 transition-transform duration-300 overflow-y-auto"
-                        >
-                          <div>
-                            {/* Category pill */}
-                            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#2176ff]/30 bg-[#2176ff]/10 px-3 py-0.5 font-mono text-[10px] uppercase tracking-wider text-[#5c9bff]">
-                              <Sparkles className="h-3 w-3 text-[#2176ff]" />
-                              <span>{proj.category}</span>
-                            </div>
-
-                            <h3 className="mt-2.5 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white group-hover:text-[#edf5fc] transition-colors">
-                              {proj.title}
-                            </h3>
-                            <p className="mt-0.5 font-heading text-xs sm:text-sm font-semibold text-white/70">
-                              {proj.subtitle}
-                            </p>
-
-                            <p className="mt-3 font-sans text-xs leading-relaxed text-[#9a9a9a]">
-                              {proj.description}
-                            </p>
-
-                            {/* Architectural Highlights */}
-                            <div className="mt-4 space-y-2">
-                              {proj.highlights.map((h, i) => (
-                                <div
-                                  key={i}
-                                  className="flex items-start gap-2.5 rounded-xl border border-white/5 bg-white/[0.02] p-2 transition-colors hover:border-white/10 hover:bg-white/[0.04]"
-                                >
-                                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2176ff]" />
-                                  <span className="font-sans text-[11.5px] text-white/85 leading-snug">{h}</span>
-                                </div>
-                              ))}
-                            </div>
-
-                            {/* Tech Stack Pills with Glow */}
-                            <div className="mt-4 flex flex-wrap gap-1.5">
-                              {proj.tags.map((t) => (
-                                <span
-                                  key={t}
-                                  className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-0.5 font-mono text-[10px] text-white/75 transition-all hover:border-[#2176ff]/50 hover:bg-[#2176ff]/10 hover:text-white"
-                                >
-                                  {t}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Action Links */}
-                          <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-white/10 pt-4">
-                            {proj.liveUrl && (
-                              <a
-                                href={proj.liveUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="group/btn relative inline-flex items-center gap-2 overflow-hidden rounded-full bg-[#edf5fc] px-5 py-2 font-heading text-xs font-bold text-black transition-all hover:bg-[#2176ff] hover:text-white hover:shadow-[0_0_25px_rgba(33,118,255,0.45)] hover:scale-105"
-                              >
-                                <span>Live Demo</span>
-                                <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1" />
-                              </a>
-                            )}
-
-                            <a
-                              href={proj.githubUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-5 py-2 font-mono text-xs text-white/90 transition-all hover:border-white/40 hover:bg-white/10 hover:scale-105"
-                            >
-                              <GithubIcon className="h-3.5 w-3.5" />
-                              <span>Source Code</span>
-                            </a>
-                          </div>
-                        </div>
-                      </div>
-                    </article>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ExpandingProjectsGrid projects={PROJECTS} />
 
         {/* Education & Academic History Section */}
         <section id="education" className="relative border-t border-white/10 px-6 py-24 sm:px-10 lg:py-32">
