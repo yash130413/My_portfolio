@@ -157,24 +157,48 @@ const SKILLS_MATRIX = [
     index: "01",
     category: "Languages",
     iconKey: "code" as const,
+    titleClass: "font-editorial italic text-3xl font-normal tracking-wide text-white",
+    itemClass: "font-mono italic text-[13.5px] text-[#dbeafe] group-hover/item:text-white",
+    accentHex: "#5c9bff",
+    spotlightRgba: "rgba(33, 118, 255, 0.2)",
+    shadowClass: "border-[#2176ff]/60 shadow-[0_25px_60px_-15px_rgba(33,118,255,0.28)]",
+    dotClass: "bg-[#5c9bff] group-hover/item:shadow-[0_0_12px_#5c9bff]",
     items: ["TypeScript", "JavaScript (ES6+)", "Python", "C++", "SQL", "HTML5/CSS3"],
   },
   {
     index: "02",
     category: "Frameworks & Frontend",
     iconKey: "layers" as const,
+    titleClass: "font-display italic text-[22px] font-extrabold tracking-tight text-[#e0f2fe]",
+    itemClass: "font-body italic text-[14.5px] font-medium text-[#bae6fd] group-hover/item:text-white",
+    accentHex: "#38bdf8",
+    spotlightRgba: "rgba(56, 189, 248, 0.18)",
+    shadowClass: "border-sky-400/60 shadow-[0_25px_60px_-15px_rgba(56,189,248,0.26)]",
+    dotClass: "bg-sky-400 group-hover/item:shadow-[0_0_12px_#38bdf8]",
     items: ["Next.js (App Router)", "React.js", "Tailwind CSS", "Redux Toolkit", "Leaflet", "Shadcn UI"],
   },
   {
     index: "03",
     category: "Backend & Systems",
     iconKey: "cpu" as const,
+    titleClass: "font-space italic text-2xl font-bold tracking-tight text-[#ecfdf5]",
+    itemClass: "font-editorial italic text-[18px] tracking-wide text-[#d1fae5] group-hover/item:text-white",
+    accentHex: "#34d399",
+    spotlightRgba: "rgba(52, 211, 153, 0.17)",
+    shadowClass: "border-emerald-400/60 shadow-[0_25px_60px_-15px_rgba(52,211,153,0.25)]",
+    dotClass: "bg-emerald-400 group-hover/item:shadow-[0_0_12px_#34d399]",
     items: ["Node.js", "Express.js", "NestJS", "Flask", "REST APIs", "Socket.IO", "Redis"],
   },
   {
     index: "04",
     category: "Databases & Cloud",
     iconKey: "database" as const,
+    titleClass: "font-body italic text-2xl font-extrabold tracking-tight text-[#eef2ff]",
+    itemClass: "font-space italic text-[14px] font-medium text-[#c7d2fe] group-hover/item:text-white",
+    accentHex: "#818cf8",
+    spotlightRgba: "rgba(129, 140, 248, 0.2)",
+    shadowClass: "border-indigo-400/60 shadow-[0_25px_60px_-15px_rgba(129,140,248,0.28)]",
+    dotClass: "bg-indigo-400 group-hover/item:shadow-[0_0_12px_#818cf8]",
     items: ["MongoDB", "PostgreSQL", "Supabase", "AWS (EC2, S3)", "Nginx Reverse Proxy", "Docker", "Git/GitHub"],
   },
 ]
@@ -235,9 +259,9 @@ function SkillTiltCard({
             ? "transform 80ms ease-out, border-color 300ms ease, box-shadow 300ms ease"
             : "transform 500ms cubic-bezier(0.23, 1, 0.32, 1), border-color 300ms ease, box-shadow 300ms ease",
         }}
-        className={`relative flex h-full flex-col justify-between rounded-3xl border bg-[#0e0d0f] p-8 will-change-transform ${
+        className={`relative flex h-full flex-col rounded-3xl border bg-[#0e0d0f] p-8 will-change-transform ${
           tilt.active
-            ? "border-[#2176ff]/60 shadow-[0_25px_60px_-15px_rgba(33,118,255,0.28)]"
+            ? skill.shadowClass
             : "border-white/10 shadow-[0_10px_30px_-15px_rgba(0,0,0,0.6)]"
         }`}
       >
@@ -246,7 +270,7 @@ function SkillTiltCard({
           className="pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-300"
           style={{
             opacity: tilt.active ? 1 : 0,
-            background: `radial-gradient(360px circle at ${tilt.glowX}% ${tilt.glowY}%, rgba(33, 118, 255, 0.16), transparent 65%)`,
+            background: `radial-gradient(360px circle at ${tilt.glowX}% ${tilt.glowY}%, ${skill.spotlightRgba}, transparent 65%)`,
           }}
         />
 
@@ -261,55 +285,55 @@ function SkillTiltCard({
 
         {/* Subtle Top Accent Line */}
         <div
-          className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#2176ff]/70 to-transparent transition-opacity duration-300"
-          style={{ opacity: tilt.active ? 1 : 0 }}
+          className="pointer-events-none absolute inset-x-8 top-0 h-px transition-opacity duration-300"
+          style={{
+            opacity: tilt.active ? 1 : 0,
+            background: `linear-gradient(to right, transparent, ${skill.accentHex}, transparent)`,
+          }}
         />
 
         <div className="relative" style={{ transformStyle: "preserve-3d" }}>
           {/* Floating 3D Header */}
           <div
-            className="flex items-start justify-between gap-3 border-b border-white/10 pb-4 transition-transform duration-300"
+            className="flex items-start justify-between gap-3 border-b border-white/10 pb-5 transition-transform duration-300"
             style={{ transform: "translateZ(30px)" }}
           >
             <div>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-[#2176ff]">
+              <span
+                className="font-mono text-[11px] italic uppercase tracking-widest"
+                style={{ color: skill.accentHex }}
+              >
                 // {skill.index}
               </span>
-              <h3 className="mt-1 font-display text-lg font-bold text-white">
+              <h3 className={`mt-1.5 leading-snug ${skill.titleClass}`}>
                 {skill.category}
               </h3>
             </div>
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-[#2176ff] transition-all duration-300 group-hover:border-[#2176ff]/40 group-hover:bg-[#2176ff]/10 group-hover:shadow-[0_0_20px_rgba(33,118,255,0.3)]">
-              <Icon className="h-4 w-4" />
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] transition-all duration-300 group-hover:border-white/25 group-hover:bg-white/[0.08]"
+              style={{ color: skill.accentHex }}
+            >
+              <Icon className="h-4.5 w-4.5" />
             </div>
           </div>
 
           {/* Floating 3D Skill Items */}
           <ul
-            className="mt-6 space-y-2.5 font-mono text-xs text-white/80"
+            className="mt-6 space-y-2.5"
             style={{ transform: "translateZ(46px)", transformStyle: "preserve-3d" }}
           >
             {skill.items.map((item) => (
               <li
                 key={item}
-                className="group/item flex items-center gap-2.5 rounded-xl border border-transparent px-2.5 py-1.5 -mx-2.5 transition-all duration-200 hover:border-white/10 hover:bg-white/[0.04] hover:text-white"
+                className={`group/item -mx-2.5 flex items-center gap-3 rounded-xl border border-transparent px-2.5 py-1.5 transition-all duration-200 hover:border-white/10 hover:bg-white/[0.05] ${skill.itemClass}`}
               >
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2176ff] transition-all duration-200 group-hover/item:scale-125 group-hover/item:shadow-[0_0_10px_#2176ff]" />
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full transition-all duration-200 group-hover/item:scale-125 ${skill.dotClass}`}
+                />
                 <span>{item}</span>
               </li>
             ))}
           </ul>
-        </div>
-
-        {/* Floating 3D Footer Meta */}
-        <div
-          className="relative mt-6 flex items-center justify-between border-t border-white/5 pt-4 font-mono text-[10px] uppercase tracking-wider text-white/40"
-          style={{ transform: "translateZ(22px)" }}
-        >
-          <span>{skill.items.length} Core Modules</span>
-          <span className="text-[#2176ff] opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-            3D Depth Active
-          </span>
         </div>
       </div>
     </div>
