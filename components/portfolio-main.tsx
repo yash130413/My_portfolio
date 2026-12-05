@@ -1365,11 +1365,6 @@ export default function PortfolioMain() {
             ink="rgba(237, 245, 252, 0.72)"
             titleWeight={600}
             captionWeight={400}
-            cursor={
-              <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#5c9bff]/40 bg-[#edf5fc] font-mono text-[11px] font-bold uppercase tracking-wider text-[#05070d] shadow-[0_16px_36px_-12px_rgba(33,118,255,0.65)]">
-                View
-              </span>
-            }
           >
             <div className="pointer-events-none absolute inset-x-0 top-0 z-10 mx-auto max-w-7xl px-6 pt-16 sm:px-10 lg:pt-20">
               <span className="font-mono text-xs uppercase tracking-widest text-[#2176ff]">
